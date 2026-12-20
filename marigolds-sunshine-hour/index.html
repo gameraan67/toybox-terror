@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Marigold's Sunshine Hour</title>
+<meta name="claude:search" content="A found-footage VHS horror game for kids. Play as Aunt Lila watching old tapes of Miss Marigold's Sunshine Hour: follow the cheery host's odd rules, spot what is wrong in the picture, and listen to Button the patchwork bear. Created by Ishaan.">
+<link href="https://fonts.googleapis.com/css2?family=Creepster&family=VT323&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{--y:#ffd23f;--r:#ff3b3b}
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#050505;color:#fff;overflow:hidden;font:700 18px Nunito,sans-serif}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#stage{position:relative;width:min(100vw,calc(100vh*16/9));aspect-ratio:16/9;background:#000;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 2px,transparent 2px 4px);mix-blend-mode:multiply}
+#vig{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 14vw rgba(0,0,0,.8)}
+#hud{position:absolute;left:3%;top:3%;right:3%;font:400 3.2vmin VT323,monospace;color:#fff;text-shadow:0 0 6px #fff,2px 0 #f0f,-2px 0 #0ff;display:none;justify-content:space-between;pointer-events:none}
+#sub{position:absolute;left:8%;right:8%;bottom:5%;text-align:center;font:900 clamp(15px,3.1vmin,30px) Nunito,sans-serif;color:#fff;text-shadow:0 2px 0 #000,0 0 8px #000;min-height:2.4em;pointer-events:none}
+#sub b{color:var(--y)}
+.scr{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4%;background:rgba(5,5,10,.86);z-index:5}
+.scr.on{display:flex}
+h1{font:400 clamp(36px,8vmin,90px)/1 Creepster,sans-serif;margin:0;color:var(--y);letter-spacing:3px;text-shadow:0 0 18px rgba(255,210,63,.5),3px 0 #f0f,-3px 0 #0ff}
+h1 small{display:block;font:400 .42em VT323,monospace;color:#fff;letter-spacing:6px;text-shadow:none}
+p{max-width:640px;margin:10px 0}
+button{font:900 clamp(16px,2.8vmin,24px) Nunito,sans-serif;color:#fff;background:#1a1330;border:3px solid var(--y);border-radius:14px;padding:10px 26px;margin:6px;cursor:pointer;min-height:46px}
+button:hover{background:#3a2a66;box-shadow:0 0 18px rgba(255,210,63,.6)}
+.credit{position:absolute;left:10px;bottom:8px;font:400 18px VT323,monospace;opacity:.8;z-index:6}
+#mute{position:absolute;right:10px;bottom:8px;z-index:7;min-height:0;padding:2px 10px;font-size:14px}
+.tape{display:inline-block;background:#222;border:2px solid #777;border-radius:6px;padding:6px 14px;margin:4px;font:400 22px VT323,monospace}
+.tape.done{border-color:var(--y);color:var(--y)}
+</style></head><body>
+<div id="wrap"><div id="stage">
+<canvas id="c" width="960" height="540"></canvas>
+<div id="scan"></div><div id="vig"></div>
+<div id="hud"><span id="rec">● PLAY</span><span id="tag">TAPE 1</span><span id="ts">1993/10/14 16:02</span></div>
+<div id="sub"></div>
+<button id="mute">🔊</button>
+<div class="credit">Created by Ishaan</div>
+<div class="scr on" id="menu">
+<h1>Marigold's<small>SUNSHINE HOUR — found tapes</small></h1>
+<p>Aunt Lila found a box of old kids-show tapes in Grandma Gloria's attic. Watch each tape, do what Miss Marigold says, and notice what is <b style="color:#ffd23f">wrong</b>. Not everything she says is true.</p>
+<div id="tapes"></div>
+<button id="play">▶ PLAY TAPE</button>
+<p style="font-size:15px;opacity:.8">Tap or click things on the screen. Always listen to Button.</p>
+</div>
+<div class="scr" id="intro"><h1 style="font-size:5vmin">Aunt Lila</h1><p id="introtxt"></p><button id="introgo">▶ PRESS PLAY</button></div>
+<div class="scr" id="over"><h1 id="overh">TAPE CHEWED!</h1><p id="overp"></p><button id="retry">⏪ REWIND</button></div>
+<div class="scr" id="win"><h1>THE END?</h1><p id="winp"></p><button id="again">Back to the tapes</button></div>
+</div></div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const cv=$('c'),g=cv.getContext('2d');
+let actx=null,muted=false;
+function A(){if(!actx){try{actx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}return actx}
+function tone(f,d,type='sine',v=.08,f2){const a=A();if(!a||muted)return;const o=a.createOscillator(),gn=a.createGain();o.type=type;o.frequency.value=f;if(f2)o.frequency.exponentialRampToValueAtTime(f2,a.currentTime+d);gn.gain.value=v;gn.gain.exponentialRampToValueAtTime(.001,a.currentTime+d);o.connect(gn).connect(a.destination);o.start();o.stop(a.currentTime+d)}
+function noise(d,v=.15){const a=A();if(!a||muted)return;const n=a.sampleRate*d,b=a.createBuffer(1,n,a.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*(1-i/n);const s=a.createBufferSource(),gn=a.createGain();gn.gain.value=v;s.buffer=b;s.connect(gn).connect(a.destination);s.start()}
+function say(t){try{if(muted||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/<[^>]+>/g,''));u.pitch=1.8;u.rate=.95;u.volume=.8;speechSynthesis.speak(u)}catch(e){}}
+$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'🔇':'🔊';if(muted)try{speechSynthesis.cancel()}catch(e){}};
+
+// hit rects
+const R={window:[70,70,170,190],door:[790,140,120,300],clock:[430,30,100,100],button:[140,320,110,120],toybox:[690,420,150,90],marigold:[370,130,220,360],shadow:[270,150,90,230]};
+// tapes
+const TAPES=[
+{name:'Hello, Sunshine!',date:'1993/10/14',intro:"Tape one. The label says 'Hello, Sunshine!' in crayon. Okay, Lila... just a kids' show. What could be wrong with it?",steps:[
+{s:"Hi, friends! I'm <b>Miss Marigold</b>! Say hello to my best friend <b>Button</b>!",t:'click',o:'button',n:1,T:9},
+{s:"Rule one! We always wave <b>twice</b>! Wave at me twice, friend!",t:'click',o:'marigold',n:2,T:9},
+{s:"Rule two! We <b>NEVER</b> look at the window. Not even a peek! Hee hee!",t:'avoid',o:'window',T:7},
+{s:"Everything at home looks perfect! Nothing is out of place at all!",t:'odd',o:'clock',T:10,hint:"The clock is wrong..."},
+{s:"Wonderful! You are SUCH a good listener. See you next time, sunshine!",t:'talk',T:3}],
+end:"Tape one done. The clock was running backwards. And Button's eyes kept following me..."},
+{name:'Quiet Time',date:'1993/11/02',intro:"Tape two: 'Quiet Time'. Marigold's smile looks a little tighter on this one.",steps:[
+{s:"Today is Quiet Time! Knock on the <b>door</b> three times so the sleepy fairies know!",t:'click',o:'door',n:3,T:10},
+{s:"Shhh! Freeze like a statue! Don't touch <b>anything</b> until I say so!",t:'freeze',T:6},
+{s:"Now peek in the <b>toy box</b>! What's inside? Surprise!",t:'click',o:'toybox',n:1,T:9},
+{s:"Isn't everyone cozy? Just you, me and Button! Nobody else is here!",t:'odd',o:'shadow',T:10,hint:"Someone else is in the room..."},
+{s:"Good night, little sunshine. Sleep tight...",t:'talk',T:3}],
+end:"Tape two done. There was a shadow on the wall, with a smile. It wasn't Marigold's."},
+{name:'Goodbye, Friend',date:'1993/12/24',intro:"The last tape. No label, just a yellow flower drawn on it. Button is... standing closer to the camera than before.",steps:[
+{s:"Last tape, friends! Today we say goodbye. Do <b>not</b> look at the window!",t:'avoid',o:'window',T:6},
+{s:"Press the <b>door</b> to leave the show forever. It's SO fun out there!",t:'odd',o:'door',T:9,hint:"The door looks wrong..."},
+{s:"<b>Button:</b> psst... don't listen to her. Click <b>me</b>. Please. Quick!",t:'click',o:'button',n:1,T:8,b:true},
+{s:"<b>Button:</b> I'm tired of being her puppet. Help me cut the tape! Click me again!",t:'click',o:'button',n:2,T:9,b:true},
+{s:"<b>Miss Marigold:</b> BUTTON! You naughty bear!",t:'talk',T:3,mad:true}],
+end:"The tape snaps. Button waves at the camera with his little stitched paw, and the screen goes dark. You hear Marigold's voice one last time: 'See you next time...'"}
+];
+let save=JSON.parse(localStorage.getItem('mgold')||'{"done":0}');
+let st={mode:'menu',tape:0,step:0,t0:0,clicks:0,strikes:0,fail:null,scare:0,time:0,pm:{x:480,y:300},talk:0,odd:null,cut:0,glitch:0};
+function drawTapes(){$('tapes').innerHTML=TAPES.map((t,i)=>`<span class="tape ${i<save.done?'done':''}">${i<save.done?'✔':i<=save.done?'▶':'🔒'} TAPE ${i+1}: ${t.name}</span>`).join('<br>')}
+drawTapes();
+function show(id){document.querySelectorAll('.scr').forEach(e=>e.classList.remove('on'));if(id)$(id).classList.add('on')}
+$('play').onclick=()=>{A();startIntro(Math.min(save.done,TAPES.length-1))};
+function startIntro(i){st.tape=i;$('introtxt').textContent=TAPES[i].intro;show('intro');st.mode='intro'}
+$('introgo').onclick=()=>{A();startTape()};
+$('retry').onclick=startTape;
+$('again').onclick=()=>{drawTapes();show('menu');st.mode='menu';$('hud').style.display='none';$('sub').innerHTML=''};
+function startTape(){const T=TAPES[st.tape];show(null);st.mode='play';st.step=-1;$('hud').style.display='flex';$('tag').textContent='TAPE '+(st.tape+1);$('ts').textContent=T.date+' 16:02';noise(.5,.2);nextStep()}
+function cur(){return TAPES[st.tape].steps[st.step]}
+function nextStep(){st.step++;const T=TAPES[st.tape];if(st.step>=T.steps.length){endTape();return}const s=cur();st.t0=st.time;st.clicks=0;st.strikes=0;st.spot=false;st.odd=s.t==='odd'?s.o:null;$('sub').innerHTML=s.s;st.talk=Math.max(2.5,s.s.length*.06);if(!s.b)say(s.s);else say(s.s)}
+function endTape(){st.mode='end';if(st.tape+1>save.done)save.done=st.tape+1;localStorage.setItem('mgold',JSON.stringify(save));tone(660,.3,'triangle');tone(880,.4,'triangle',.08);
+ setTimeout(()=>{$('hud').style.display='none';$('sub').innerHTML='';if(st.tape===TAPES.length-1){$('winp').textContent=TAPES[st.tape].end;show('win')}else{$('winp').textContent='';$('introtxt').textContent=TAPES[st.tape].end;$('introgo').onclick=()=>{startIntro(st.tape+1);$('introgo').onclick=()=>{A();startTape()}};show('intro')}},1200)}
+function fail(why){if(st.mode!=='play')return;st.mode='scare';st.scare=0;st.fail=why;noise(.9,.35);tone(90,.8,'sawtooth',.15,40);tone(1400,.3,'square',.06,300);$('sub').innerHTML='';try{speechSynthesis.cancel()}catch(e){}}
+function hit(o,x,y){const r=R[o];return x>=r[0]&&x<=r[0]+r[2]&&y>=r[1]&&y<=r[1]+r[3]}
+function pt(e){const b=cv.getBoundingClientRect();return{x:(e.clientX-b.left)/b.width*960,y:(e.clientY-b.top)/b.height*540}}
+cv.addEventListener('pointermove',e=>{st.pm=pt(e)});
+cv.addEventListener('pointerdown',e=>{A();const p=pt(e);st.pm=p;if(st.mode!=='play')return;const s=cur();
+ const names=['button','toybox','door','clock','window','shadow','marigold'];let hitO=names.find(o=>hit(o,p.x,p.y)&&!(o==='shadow'&&st.odd!=='shadow'));
+ if(s.t==='freeze'){fail('You moved! Statues never move!');return}
+ if(s.t==='avoid'){if(hitO===s.o)fail('You looked at the window!');return}
+ if(s.t==='click'){if(hitO===s.o){st.clicks++;tone(520+st.clicks*120,.15,'triangle');if(st.clicks>=s.n){tone(880,.2,'triangle');nextStep()}}else if(hitO){tone(200,.15,'square',.05);st.strikes++;if(st.strikes>=3)fail("That's not what I asked!")}return}
+ if(s.t==='odd'){if(st.spot)return;if(hitO===s.o){tone(740,.2,'triangle');tone(990,.3,'triangle');$('sub').innerHTML="<b>You spotted it!</b>";st.odd=null;st.spot=true;setTimeout(()=>{if(st.mode==='play')nextStep()},700);}else if(hitO){st.strikes++;tone(200,.15,'square',.05);if(st.strikes>=3)fail('You missed what was wrong!')}}
+});
+let last=0;
+function loop(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;st.time+=dt;update(dt);draw();requestAnimationFrame(loop)}
+function update(dt){
+ if(st.mode==='play'){const s=cur();const el=st.time-st.t0;
+  if(s.t==='talk'&&el>Math.max(st.talk,s.T||0)){nextStep()}
+  else if(s.t==='avoid'){if(hit(s.o,st.pm.x,st.pm.y)&&el>.8&&el<s.T&&inside)fail('You looked at the window!');if(el>s.T)nextStep()}
+  else if(s.t==='freeze'){if(el>s.T)nextStep()}
+  else if(s.t==='click'||s.t==='odd'){if(!st.spot&&el>s.T)fail(s.t==='odd'?'You did not notice!':"You weren't listening!")}
+ }
+ if(st.mode==='scare'){st.scare+=dt;if(st.scare>1.7){st.mode='over';$('overh').textContent='TAPE CHEWED!';$('overp').textContent=st.fail+' Rewind and try again.';$('hud').style.display='none';show('over')}}
+ st.glitch=Math.max(0,st.glitch-dt);if(Math.random()<.004)st.glitch=.25;
+}
+let inside=false;cv.addEventListener('pointerenter',()=>inside=true);cv.addEventListener('pointerleave',()=>inside=false);
+const rr=(x,y,w,h,r)=>{g.beginPath();g.roundRect(x,y,w,h,r)};
+function drawRoom(){
+ g.fillStyle='#f6d98a';g.fillRect(0,0,960,540);
+ g.fillStyle='rgba(255,170,60,.18)';for(let x=0;x<960;x+=48)g.fillRect(x,0,24,400);
+ g.fillStyle='#9a5f3a';g.fillRect(0,400,960,140);g.fillStyle='rgba(0,0,0,.15)';for(let x=0;x<960;x+=80)g.fillRect(x,400,3,140);
+ // window
+ const w=R.window;g.fillStyle='#223';g.fillRect(w[0]-8,w[1]-8,w[2]+16,w[3]+16);g.fillStyle='#142a55';g.fillRect(w[0],w[1],w[2],w[3]);
+ g.fillStyle='#fff8';for(let i=0;i<6;i++)g.fillRect(w[0]+15+i*25,w[1]+20+(i%3)*30,3,3);
+ const cs=cur_step_t();
+ if(cs&&cs.t==='avoid'&&cs.o==='window'&&st.mode==='play'&&(st.time-st.t0)>1.2){g.fillStyle='#fff';g.beginPath();g.ellipse(w[0]+85,w[1]+95,38,55,0,0,7);g.fill();g.fillStyle='#000';g.beginPath();g.ellipse(w[0]+70,w[1]+85,6,10,0,0,7);g.ellipse(w[0]+100,w[1]+85,6,10,0,0,7);g.fill();g.fillRect(w[0]+65,w[1]+115,40,4)}
+ g.fillStyle='#c33';g.fillRect(w[0]-10,w[1]-10,22,w[3]+20);g.fillRect(w[0]+w[2]-12,w[1]-10,22,w[3]+20);
+ g.fillStyle='#223';g.fillRect(w[0]+w[2]/2-2,w[1],4,w[3]);
+ // door
+ const d=R.door;g.fillStyle='#6b3a2a';g.fillRect(d[0],d[1],d[2],d[3]);g.fillStyle='#8a5038';g.fillRect(d[0]+10,d[1]+14,d[2]-20,110);g.fillRect(d[0]+10,d[1]+150,d[2]-20,130);g.fillStyle=cs&&cs.o==='door'&&st.odd==='door'?'#f00':'#ffd23f';g.beginPath();g.arc(d[0]+d[2]-18,d[1]+170,8,0,7);g.fill();
+ if(st.odd==='door'){g.fillStyle='#000';g.fillRect(d[0]+d[2]-26,d[1],6,d[3]);g.fillStyle='#fff';g.beginPath();g.ellipse(d[0]+d[2]-23,d[1]+120,10,16,0,0,7);g.fill();g.fillStyle='#d00';g.beginPath();g.arc(d[0]+d[2]-23,d[1]+120,5,0,7);g.fill()}
+ // clock
+ const c=R.clock,cx=c[0]+50,cy=c[1]+50;g.fillStyle='#fff';g.beginPath();g.arc(cx,cy,48,0,7);g.fill();g.lineWidth=5;g.strokeStyle='#333';g.stroke();
+ const ang=st.odd==='clock'?-st.time*3:st.time*.05;g.lineWidth=4;g.strokeStyle=st.odd==='clock'?'#d00':'#222';g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.sin(ang)*34,cy-Math.cos(ang)*34);g.moveTo(cx,cy);g.lineTo(cx+Math.sin(ang/12)*22,cy-Math.cos(ang/12)*22);g.stroke();
+ g.fillStyle='#222';for(let i=0;i<12;i++){const a=i/12*6.283;g.fillRect(cx+Math.sin(a)*40-2,cy-Math.cos(a)*40-2,4,4)}
+ // shadow
+ if(st.odd==='shadow'){const s=R.shadow;g.fillStyle='rgba(20,0,30,.75)';g.beginPath();g.ellipse(s[0]+45,s[1]+40,32,40,0,0,7);g.fill();g.fillRect(s[0]+18,s[1]+70,54,150);g.fillStyle='#fff';g.beginPath();g.arc(s[0]+34,s[1]+34,5,0,7);g.arc(s[0]+58,s[1]+34,5,0,7);g.fill();g.fillRect(s[0]+28,s[1]+54,34,5)}
+ // toybox
+ const t=R.toybox;g.fillStyle='#2b7fd4';g.fillRect(t[0],t[1],t[2],t[3]);g.fillStyle='#ffd23f';g.fillRect(t[0],t[1],t[2],12);g.fillStyle='#e33';g.font='900 36px Nunito';g.fillText('TOYS',t[0]+12,t[1]+60);
+}
+function cur_step_t(){return st.mode==='play'||st.mode==='scare'?TAPES[st.tape].steps[st.step]:null}
+function drawButton(){
+ const b=R.button;let x=b[0]+55,y=b[1]+60;const tilt=Math.sin(st.time*1.3)*.04;const cs=cur_step_t();
+ const back=cs&&cs.o==='button'&&st.odd==='button';
+ g.save();g.translate(x,y);g.rotate(tilt);
+ // stool
+ g.fillStyle='#6b3a2a';g.fillRect(-40,52,80,12);g.fillRect(-32,64,8,40);g.fillRect(24,64,8,40);
+ g.fillStyle='#b5834f';g.beginPath();g.ellipse(0,15,38,42,0,0,7);g.fill();
+ g.fillStyle='#d69a5a';g.fillRect(-14,5,28,26);
+ g.beginPath();g.arc(-30,-30,16,0,7);g.arc(30,-30,16,0,7);g.fillStyle='#b5834f';g.fill();
+ g.fillStyle='#b5834f';g.beginPath();g.ellipse(0,-18,38,34,0,0,7);g.fill();
+ g.strokeStyle='#5a3a1a';g.lineWidth=2;g.setLineDash([5,4]);g.beginPath();g.moveTo(-26,-40);g.lineTo(-6,-6);g.stroke();g.setLineDash([]);
+ // eyes follow pointer
+ const dx=Math.max(-1,Math.min(1,(st.pm.x-x)/300)),dy=Math.max(-1,Math.min(1,(st.pm.y-y)/300));
+ const bd=cs&&cs.b;
+ for(const ex of[-14,14]){g.fillStyle='#fff';g.beginPath();g.arc(ex,-24,11,0,7);g.fill();g.fillStyle=ex<0?'#222':'#4a6';g.beginPath();g.arc(ex+dx*4,-24+dy*4,6,0,7);g.fill();g.strokeStyle='#222';g.lineWidth=1.5;g.beginPath();g.moveTo(ex-3,-24);g.lineTo(ex+3,-24);g.moveTo(ex,-27);g.lineTo(ex,-21);g.stroke()}
+ g.fillStyle='#e8a86a';g.beginPath();g.ellipse(0,-6,10,7,0,0,7);g.fill();g.fillStyle='#222';g.beginPath();g.ellipse(0,-8,4,3,0,0,7);g.fill();
+ g.strokeStyle='#222';g.lineWidth=2;g.beginPath();if(bd){g.arc(0,0,8,.2,2.9)}else if(back){g.moveTo(-10,2);g.quadraticCurveTo(0,-8,10,2)}else{g.moveTo(-8,0);g.lineTo(8,0)}g.stroke();
+ if(back||bd){g.fillStyle='#4af';g.beginPath();g.arc(-20,-12,3,0,7);g.fill()}
+ g.fillStyle='#e33';g.beginPath();g.arc(0,28,6,0,7);g.fill();
+ g.restore();
+ if(back){g.fillStyle='rgba(255,0,0,.2)';g.fillRect(b[0],b[1],b[2],b[3])}
+}
+function drawMarigold(){
+ const cs=cur_step_t();const mad=cs&&cs.mad||st.mode==='scare';const talking=st.mode==='play'&&(st.time-st.t0)<st.talk;
+ const x=480+Math.sin(st.time*.9)*6,y=300+Math.sin(st.time*2)*3;
+ g.save();g.translate(x,y);
+ if(st.mode==='play'&&cs&&cs.t==='odd')g.translate(Math.sin(st.time*30)*.5,0);
+ // dress
+ g.fillStyle='#ffcf22';g.beginPath();g.moveTo(-70,10);g.lineTo(70,10);g.lineTo(110,180);g.lineTo(-110,180);g.closePath();g.fill();
+ g.fillStyle='#fff';for(let i=-2;i<=2;i++){g.beginPath();g.arc(i*32,120+((i%2)*20),9,0,7);g.fill()}
+ g.fillStyle='#f3c9a0';g.fillRect(-80,20,26,80);g.fillRect(54,20,26,80);
+ g.fillRect(-14,-6,28,20);
+ // petals
+ g.fillStyle='#ff8a1c';for(let i=0;i<12;i++){const a=i/12*6.283+st.time*.1;g.beginPath();g.ellipse(Math.sin(a)*82,-90-Math.cos(a)*82,26,14,a,0,7);g.fill()}
+ g.fillStyle='#f3c9a0';g.beginPath();g.ellipse(0,-90,62,66,0,0,7);g.fill();
+ g.fillStyle='rgba(255,100,120,.5)';g.beginPath();g.arc(-38,-72,12,0,7);g.arc(38,-72,12,0,7);g.fill();
+ // eyes track pointer
+ const ex=Math.max(-1,Math.min(1,(st.pm.x-x)/250)),ey=Math.max(-1,Math.min(1,(st.pm.y-y+90)/250));
+ for(const e of[-24,24]){g.fillStyle='#fff';g.beginPath();g.ellipse(e,-100,15,18,0,0,7);g.fill();g.fillStyle=mad?'#e00':'#222';g.beginPath();g.arc(e+ex*6,-100+ey*6,mad?9:8,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(e+ex*6-3,-104+ey*6,2.5,0,7);g.fill()}
+ // smile: too wide
+ g.fillStyle='#8a1a1a';g.strokeStyle='#2a0505';g.lineWidth=3;const mo=talking?(.5+.5*Math.abs(Math.sin(st.time*12))):0;const wide=(cs&&cs.t==='odd')?1.18:1;
+ g.beginPath();g.moveTo(-40*wide,-60);g.quadraticCurveTo(0,-60+34*wide+mo*26,40*wide,-60);g.quadraticCurveTo(0,-62+4,-40*wide,-60);g.fill();g.stroke();
+ g.fillStyle='#fff';g.fillRect(-26,-60,52,6+mo*3);
+ g.restore();
+}
+function draw(){
+ g.save();
+ if(st.mode==='menu'||st.mode==='intro'){g.fillStyle='#050510';g.fillRect(0,0,960,540);drawStatic(.5);g.restore();return}
+ drawRoom();drawButton();drawMarigold();
+ // vhs
+ const gl=st.glitch;if(gl>0){const y=Math.random()*500;g.drawImage(cv,0,y,960,30,(Math.random()-.5)*40,y,960,30)}
+ drawStatic(.06+(st.mode==='scare'?.3:0));
+ g.fillStyle='rgba(30,0,60,.1)';g.fillRect(0,0,960,540);
+ if(st.mode==='scare'){const k=st.scare;g.fillStyle='rgba(0,0,0,'+Math.min(.85,k*2)+')';g.fillRect(0,0,960,540);g.save();g.translate(480+(Math.random()-.5)*20,270+(Math.random()-.5)*20);g.scale(1+k*1.2,1+k*1.2);drawFace(g);g.restore();drawStatic(.35)}
+ g.restore()}
+function drawFace(g){g.fillStyle='#ff8a1c';for(let i=0;i<12;i++){const a=i/12*6.283;g.beginPath();g.ellipse(Math.sin(a)*110,-Math.cos(a)*110,36,18,a,0,7);g.fill()}g.fillStyle='#f3c9a0';g.beginPath();g.ellipse(0,0,90,96,0,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.ellipse(-34,-18,22,26,0,0,7);g.ellipse(34,-18,22,26,0,0,7);g.fill();g.fillStyle='#e00';g.beginPath();g.arc(-34,-18,12,0,7);g.arc(34,-18,12,0,7);g.fill();g.fillStyle='#600';g.beginPath();g.ellipse(0,42,56,44,0,0,7);g.fill();g.fillStyle='#fff';g.fillRect(-46,22,92,16)}
+function drawStatic(a){const n=40;for(let i=0;i<n*(a>.3?4:1);i++){g.fillStyle='rgba(255,255,255,'+(Math.random()*a)+')';g.fillRect(Math.random()*960,Math.random()*540,Math.random()*60+4,2)}}
+requestAnimationFrame(loop);
+window.__mg={st,TAPES,cur,nextStep,startTape,R,fail};
+})();
+
+</script></body></html>
