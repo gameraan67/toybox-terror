@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#05060f">
 <title>Ishaan's Gaming Den</title>
-<meta name="description" content="19 original horror games made by Ishaan. Pick a game, turn the sound up, and good luck.">
+<meta name="description" content="20 original games made by Ishaan, from spooky nights to street racing. Pick a game, turn the sound up, and good luck.">
 <link rel="icon" href="toybox/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -143,7 +143,7 @@ footer small{display:block;margin-top:8px;font-size:13px}
       <span class="small">WELCOME TO</span>
       <h1>Ishaan's<br><span class="flick">G</span>aming D<span class="flick2">e</span>n</h1>
     </div>
-    <p class="tag"><b>19 original horror games</b>, all made by Ishaan. Lock the doors, sneak past the neighbors, and survive till 6&nbsp;AM. Turn the sound up... if you dare.</p>
+    <p class="tag"><b>20 original games</b>, all made by Ishaan. Lock the doors, sneak past the neighbors, survive till 6&nbsp;AM, or race through Sydney. Turn the sound up... if you dare.</p>
     <div class="actions">
       <button class="btn" id="brave">🎲 Feeling brave? Random game</button>
       <a class="btn ghost" href="#games">See all games</a>
@@ -169,6 +169,7 @@ footer small{display:block;margin-top:8px;font-size:13px}
       <button class="chip" data-f="roam">🔦 Free roam</button>
       <button class="chip" data-f="explore">🧸 Explore</button>
       <button class="chip" data-f="party">🎉 Party</button>
+      <button class="chip" data-f="race">🏎️ Racing</button>
     </div>
   </div>
 
@@ -178,7 +179,7 @@ footer small{display:block;margin-top:8px;font-size:13px}
     <h3>Meet Jayden's family</h3>
     <p class="sub">Every game stars a different member of the same family. Tap someone to play their story.</p>
     <div class="fam" id="fam"></div>
-    <p class="tree"><b>Sid</b> (the dad, and the hero of the whole universe) and <b>Maya</b> (the mom) have six kids: <b>Martin</b>, <b>Ruby</b>, <b>Jayden</b>, <b>Cassidy</b>, <b>Milo</b> and <b>Arlo</b>. Grandparents <b>Gus</b> and <b>Gloria</b>, <b>Aunt Lila</b>, <b>Aunt Rosie</b> and <b>Uncle Rocco</b> have adventures too, along with cousins <b>Theo</b>, <b>Poppy</b>, <b>Jasper</b>, <b>Arson</b>, <b>Lee</b> and <b>Zara</b>.</p>
+    <p class="tree"><b>Sid</b> (the dad, and the hero of the whole universe) and <b>Maya</b> (the mom) have six kids: <b>Martin</b>, <b>Ruby</b>, <b>Jayden</b>, <b>Cassidy</b>, <b>Milo</b> and <b>Arlo</b>. Grandparents <b>Gus</b> and <b>Gloria</b>, <b>Aunt Lila</b>, <b>Aunt Rosie</b> and <b>Uncle Rocco</b> have adventures too, along with cousins <b>Theo</b>, <b>Poppy</b>, <b>Jasper</b>, <b>Arson</b>, <b>Lee</b>, <b>Zara</b> and <b>Selena</b> (Zara's big sister).</p>
   </section>
 
   <footer>
@@ -189,6 +190,7 @@ footer small{display:block;margin-top:8px;font-size:13px}
 
 <script>
 const GAMES = [
+  {s:"crate-garage", t:"Crate Garage", who:"Selena", b:"Open crates, win real cars, tune them up and race through Sydney. Can you beat Zara eleven times?", c:"race", k:"Racing 3D", a:"#ffd21f", sc:0},
   {s:"lights-out-milo", t:"Lights Out, Milo!", who:"Milo", b:"Defend your bedroom until morning. Listen at the doors and check the closet.", c:"night", k:"Night watch", a:"#7aa8ff", sc:4},
   {s:"frostys-pancake-parlor", t:"Frosty's Pancake Parlor", who:"Uncle Rocco", b:"Night guard at a pancake restaurant where the robots roam after closing.", c:"night", k:"Night watch", a:"#8be3ff", sc:4},
   {s:"frostys-ultimate-night", t:"Frosty's Ultimate Night", who:"Uncle Rocco", b:"18 robots, your rules. Set each one's level and take on the Challenges.", c:"night", k:"Custom night", a:"#ff7ac8", sc:5},
@@ -220,6 +222,7 @@ const FAM = [
   ["jasper","Jasper","11 · Funtopia Dome","funtopia-dome"],
   ["arson","Arson","12 · Cinderhop Next Door","cinderhop-next-door"],
   ["lee","Lee","14 · Gloomtown Arcade (soon)","#"],
+  ["selena","Selena","16 · Crate Garage","crate-garage"],
   ["zara","Zara","14 · Game coming soon","#"]
 ];
 
@@ -232,7 +235,7 @@ grid.innerHTML = GAMES.map(g => `
       <h4>${g.t}</h4>
       <div class="who">Play as ${g.who}</div>
       <p>${g.b}</p>
-      <div class="meta"><span class="scare" title="Scare level">${[1,2,3,4,5].map(i=>`<i class="${i<=g.sc?'on':''}">💀</i>`).join('')}</span><span>${g.mp?'👥 2-player':'🎮 Solo'}</span></div>
+      <div class="meta"><span class="scare" title="Scare level">${g.sc?[1,2,3,4,5].map(i=>`<i class="${i<=g.sc?'on':''}">💀</i>`).join(''):'Not scary'}</span><span>${g.mp?'👥 2-player':'🎮 Solo'}</span></div>
     </div>
   </a>`).join('');
 

@@ -1,6 +1,6 @@
 # Ishaan's Gaming Den
 
-19 original horror games, all made by Ishaan.
+20 original games, all made by Ishaan.
 
 **Play here:** https://gameraan67.github.io/toybox-terror/
 
