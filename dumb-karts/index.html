@@ -48,7 +48,7 @@ input[type=text]{font:inherit;font-size:17px;border:3px solid #22130d;border-rad
 #hp{left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:4px;padding:5px;background:#22130d;border-radius:12px}
 #hp i{width:26px;height:16px;border-radius:5px;background:#4a352c}
 #hp i.on{background:#4ee26a}#hp.mid i.on{background:#ffc21a}#hp.low i.on{background:#ff4b3a}
-#wep{right:12px;bottom:14px;width:92px;height:92px;border-radius:50%;background:#fff6e2;border:4px solid #22130d;box-shadow:0 5px 0 #22130d}
+#wep{right:12px;bottom:14px;width:92px;height:92px;border-radius:50%;background:#fff6e2;border:4px solid #22130d;box-shadow:0 5px 0 #22130d;pointer-events:auto;cursor:pointer}
 #wep img{width:100%;height:100%}
 #wep b{position:absolute;right:-4px;bottom:-4px;background:#ffc21a;color:#22130d;border:3px solid #22130d;border-radius:12px;padding:0 7px;text-shadow:none;font-size:15px}
 #wname{right:10px;bottom:236px;font-size:15px;text-align:right}
@@ -104,7 +104,7 @@ body.touch #board div:nth-child(n+4):not(.me){display:none}
    <div id="msg" role="status"></div>
    <div class="row" style="margin-top:6px"><button class="chip" id="bMusic"></button><button class="chip" id="bSfx"></button></div>
    <div id="lvl" class="note" style="margin-top:10px"></div><div class="xp"><i id="xpb"></i></div>
-   <p class="note" id="keys" style="margin-top:10px">Keys: W A S D or arrows to drive, Space to fire, Esc to pause.</p>
+   <p class="note" id="keys" style="margin-top:10px">Keys: W A S D or arrows to drive, Space or click to throw, Esc to pause. Drive through a gift box first to pick something up.</p>
   </div>
  </div></div>
 </div>
@@ -665,7 +665,7 @@ function buildMenu(){const lvl=levelOf(SV.xp);if(BODIES[SV.body].lv>lvl)SV.body=
 function soundLabels(){for(const s of['','2']){$('bMusic'+s).textContent='Music '+(SV.music?'on':'off');$('bSfx'+s).textContent='Sounds '+(SV.sfx?'on':'off');}}
 for(const s of['','2']){$('bMusic'+s).onclick=()=>{audio();SV.music=SV.music?0:1;if(musicG)musicG.gain.value=SV.music?.16:0;save();soundLabels();};$('bSfx'+s).onclick=()=>{audio();SV.sfx=SV.sfx?0:1;if(master)master.gain.value=SV.sfx?.8:0;save();soundLabels();};}
 $('nm').value=SV.name;$('nm').onchange=()=>{SV.name=$('nm').value.trim().slice(0,10);save();};
-function show(s){screen=s;for(const k of['menu','lobby','res'])$(k).classList.toggle('hide',k!==s);const g=s==='game';$('hud').classList.toggle('hide',!g);$('bPause').classList.toggle('hide',!g);$('tc').classList.toggle('hide',!(g&&TOUCH));$('pz').classList.add('hide');paused=false;if(!g&&engG)engG.gain.value=0;}
+function show(s){screen=s;fireBuf=0;if(s==='game'&&document.activeElement&&document.activeElement.blur)document.activeElement.blur();for(const k of['menu','lobby','res'])$(k).classList.toggle('hide',k!==s);const g=s==='game';$('hud').classList.toggle('hide',!g);$('bPause').classList.toggle('hide',!g);$('tc').classList.toggle('hide',!(g&&TOUCH));$('pz').classList.add('hide');paused=false;if(!g&&engG)engG.gain.value=0;}
 /* ---------- match setup ---------- */
 function botPlayers(taken,n){const names=DRIVERS.map((_,i)=>i).filter(i=>!taken.includes(i));const out=[];for(let k=0;k<n;k++){const i=names.length?names.splice(Math.floor(Math.random()*names.length),1)[0]:k%DRIVERS.length;out.push({n:DRIVERS[i].n,L:{drv:i,col:DRIVERS[i].col,body:Math.floor(rnd(0,4)),hat:Math.random()<.5?0:1+Math.floor(rnd(0,7))},bot:true});}return out;}
 function makeRoster(humans,mode){const list=humans.concat(botPlayers(humans.map(h=>h.L.drv),8-humans.length));list.forEach((p,i)=>p.team=mode===2?i%2:0);return list;}
@@ -682,17 +682,20 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&screen==='
 /* ---------- input ---------- */
 const K={};let held=null,fireHeld=false,mouseFire=false;
 const TC={s:0,t:0,f:false,back:false};
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;K[e.code]=1;if(screen==='game'){if(e.code==='Escape'||e.code==='KeyP')setPause(!paused);if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();}audio();});
+/* remember a press for a moment, so a quick tap or trackpad click still throws */
+let fireBuf=0,presses=0;
+function press(){if(screen!=='game'||paused)return;fireBuf=.35;presses++;if(ME)ME.fireWas=false;}
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;K[e.code]=1;if(screen==='game'){if(e.code==='Escape'||e.code==='KeyP')setPause(!paused);if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();}audio();if(!e.repeat&&(e.code==='Space'||e.code==='Enter'||e.code==='KeyX'))press();});
 addEventListener('keyup',e=>K[e.code]=0);addEventListener('blur',()=>{for(const k in K)K[k]=0;mouseFire=false;});
-cv.addEventListener('mousedown',e=>{audio();if(e.button===0&&screen==='game')mouseFire=true;});addEventListener('mouseup',()=>mouseFire=false);cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('mousedown',e=>{audio();if(e.button===0&&screen==='game'){mouseFire=true;press();}});addEventListener('mouseup',()=>mouseFire=false);cv.addEventListener('contextmenu',e=>e.preventDefault());
 {const st=$('stick'),ring=$('ring'),knob=$('knob');let id=null,ox=0,oy=0;
  const move=e=>{if(e.pointerId!==id)return;let dx=e.clientX-ox,dy=e.clientY-oy;const d=Math.hypot(dx,dy),m=54;if(d>m){dx*=m/d;dy*=m/d;}knob.style.transform=`translate(${dx}px,${dy}px)`;TC.s=clamp(dx/44,-1,1);TC.t=dy>34?-1:0;};
  st.addEventListener('pointerdown',e=>{e.preventDefault();audio();if(id!==null)return;id=e.pointerId;try{st.setPointerCapture(id);}catch(x){}const r=st.getBoundingClientRect();ox=e.clientX;oy=e.clientY;ring.style.left=(ox-r.left)+'px';ring.style.top=(oy-r.top)+'px';});
  st.addEventListener('pointermove',move);const up=e=>{if(e.pointerId!==id)return;id=null;TC.s=0;TC.t=0;knob.style.transform='';ring.style.left='';ring.style.top='';};st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);
- for(const[n,key]of[['tF','f'],['tR','back'],['wep','f']]){const b=$(n);b.addEventListener('pointerdown',e=>{e.preventDefault();audio();TC[key]=true;try{b.setPointerCapture(e.pointerId);}catch(x){}});for(const ev_ of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev_,()=>TC[key]=false);}}
+ for(const[n,key]of[['tF','f'],['tR','back'],['wep','f']]){const b=$(n);b.addEventListener('pointerdown',e=>{e.preventDefault();audio();TC[key]=true;if(key==='f')press();try{b.setPointerCapture(e.pointerId);}catch(x){}});for(const ev_ of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev_,()=>TC[key]=false);}}
 function readInput(){let t=(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0),s=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0);
  if(TOUCH){if(!s)s=TC.s;if(!t)t=TC.back||TC.t<0?-1:1;}
- return{t,s,f:!!(K.Space||K.Enter||K.KeyX||mouseFire||TC.f)};}
+ return{t,s,f:!!(K.Space||K.Enter||K.KeyX||mouseFire||TC.f||fireBuf>0)};}
 /* ---------- events from the game ---------- */
 function say(text,sub,time){$('big').textContent=text;$('sub').textContent=sub||'';bigT=time||1.4;}
 function addFeed(t){feed.push({t,l:4});if(feed.length>4)feed.shift();drawFeed();}
@@ -726,7 +729,7 @@ function handleEvents(list){for(const e of list){const mine=ME&&e.v===ME.i,byMe=
 let hudWep=-1,hudHp=-1,mapBase=null;
 function drawHUD(dt){const k=ME;
  if(hudHp!==k.hp){hudHp=k.hp;const h=$('hp');h.textContent='';for(let i=0;i<MAXHP;i++)h.appendChild(el('i',i<k.hp?'on':''));h.className=k.hp<=2?'low':k.hp<=3?'mid':'';h.setAttribute('aria-label','Health '+k.hp);}
- if(hudWep!==k.w){hudWep=k.w;$('wimg').style.visibility=k.w?'visible':'hidden';if(k.w)$('wimg').src=iconURL[k.w];$('wname').textContent=k.w?WEP[k.w].n:'';}
+ if(hudWep!==k.w){hudWep=k.w;$('wimg').style.visibility=k.w?'visible':'hidden';if(k.w)$('wimg').src=iconURL[k.w];$('wname').textContent=k.w?WEP[k.w].n+(TOUCH?'':': click or Space'):'';}
  $('wam').textContent=k.w?k.am:'';$('wam').style.display=k.w?'':'none';
  const t=Math.max(0,Math.ceil(G.t)),c=$('clock'),main=G.golden?'Tie break':Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
  const sub=G.mode===2?'Red '+teamScore(0)+'  ·  '+teamScore(1)+' Blue':k.dead?'Back in '+Math.ceil(k.dead):'';const key=main+sub;if(c.dataset.k!==key){c.dataset.k=key;c.textContent=main;if(sub)c.appendChild(el('small',null,sub));}
@@ -811,11 +814,11 @@ function applySnap(h){if(!Array.isArray(h.k))return;G.t=h.T[0];G.time=h.T[1];G.c
  const fresh=(h.ev||[]).filter(e=>e&&e.q>NET.lastSeq);if(fresh.length){NET.lastSeq=fresh[fresh.length-1].q;handleEvents(fresh.filter(e=>e.k!=='over'&&(e.v==null||e.v<0||G.karts[e.v])&&(e.by==null||e.by<0||G.karts[e.by])));}
  if(h.p==='over'&&screen==='game')endMatch();}
 /* ---------- main loop ---------- */
-let last=0,netAcc=0,fireCount=0,wasFire=false;
+let last=0,netAcc=0;
 function tick(dt){
  if(screen==='game'){
-  const inp=paused?{t:0,s:0,f:false}:readInput();if(inp.f&&!wasFire)fireCount++;wasFire=inp.f;
-  if(ROLE==='guest'){netAcc+=dt;if(netAcc>.05){netAcc=0;pres({i:[inp.t,Math.round(inp.s*10)/10,inp.f?1:0,fireCount]});}
+  const inp=paused?{t:0,s:0,f:false}:readInput();fireBuf=Math.max(0,fireBuf-dt);
+  if(ROLE==='guest'){netAcc+=dt;if(netAcc>.05){netAcc=0;pres({i:[inp.t,Math.round(inp.s*10)/10,inp.f?1:0,presses]});}
    G.time+=dt;if(G.count<=0)G.t=Math.max(0,G.t-dt);for(const p of G.pr){p.x+=p.vx*dt;p.z+=p.vz*dt;p.t+=dt;}for(const k of G.karts)if(!k.dead){k.x+=Math.sin(k.a)*k.v*dt*.8;k.z+=Math.cos(k.a)*k.v*dt*.8;}for(const b of G.a.boxes)b.t-=dt*.01;}
   else if(!(paused&&ROLE==='solo')){ME.inp=inp;
    for(const k of G.karts)if(k.tap){k.inp.f=true;k.fireWas=false;k.tap=0;}
@@ -830,7 +833,7 @@ function frame(now){const dt=clamp((now-last)/1000||0,0,.05);last=now;tick(dt);d
 /* a hidden host tab gets no animation frames; keep the match alive for guests */
 let hiddenAt=0;setInterval(()=>{if(document.hidden&&ROLE==='host'&&screen==='game'){const n=performance.now();let d=Math.min(1,(n-(hiddenAt||n))/1000);hiddenAt=n;while(d>0){tick(Math.min(d,.05));d-=.05;}}else hiddenAt=0;},100);
 function boot(){if(!window.THREE){document.body.textContent='The 3D engine did not load. Check your internet and reload.';return;}
- document.body.classList.toggle('touch',TOUCH);if(TOUCH)$('keys').textContent='Your kart drives by itself. Drag the left side to steer, pull down to reverse, tap Fire to attack.';
+ document.body.classList.toggle('touch',TOUCH);if(TOUCH)$('keys').textContent='Your kart drives by itself. Drag the left side to steer, pull down to reverse, tap Fire to throw. Drive through a gift box first to pick something up.';
  initGL();initPreview();show('menu');buildMenu();startDemo();requestAnimationFrame(frame);}
 window.__t={get G(){return G;},get ME(){return ME;},get screen(){return screen;},tick,draw,playSolo,SV};
 boot();
