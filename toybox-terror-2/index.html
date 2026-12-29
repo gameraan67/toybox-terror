@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Toybox Terror 2</title>
+<meta name="claude:search" content="Toybox Terror 2 is an original 3D night-guard horror game set in an aquarium fun center. There are no doors: use a flashlight, hide under an old diving helmet, check vents and cameras, and keep a music box wound until 6 AM. It has six nights and a custom night.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Creepster&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#def4f2;--moss:#63d8d0;--amber:#ffb22e;--red:#c8322a}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#02060a;color:var(--ink);font:400 16px/1.45 'Share Tech Mono',ui-monospace,monospace;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.over{position:fixed;inset:0;pointer-events:none;width:100%;height:100%}
+#vig{background:radial-gradient(ellipse at center,transparent 45%,#000c)}
+#noise{opacity:0;image-rendering:pixelated;mix-blend-mode:screen}#dark{background:#000;opacity:0}#ghost{background:#7a3cff;opacity:0;mix-blend-mode:screen}
+h1,h2{font-family:Creepster,Georgia,serif;font-weight:400;color:var(--moss);margin:0;line-height:1;letter-spacing:1px;text-shadow:0 4px 0 #06303c,0 0 34px #2fb8c066}
+h1{font-size:clamp(46px,8vw,92px)}h2{font-size:clamp(32px,5vw,52px)}p{margin:0;max-width:60ch}
+button{font:inherit;color:var(--ink);background:#0d2430e6;border:2px solid #2f7a86;border-radius:4px;padding:10px 16px;min-height:44px;cursor:pointer;touch-action:manipulation}
+button:hover{background:#16404c}button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}button:disabled{opacity:.4;cursor:default}button.on{background:var(--moss);color:#03151a}button.bad{background:#5c1510;border-color:#ff8275}
+.scr{position:fixed;inset:0;z-index:30;overflow:auto;display:flex;flex-direction:column;gap:16px;padding:clamp(16px,5vw,60px)}
+.mid{align-items:center;justify-content:safe center;text-align:center;background:#03080ee0}
+#menu{justify-content:safe center;align-items:flex-start;background:linear-gradient(90deg,#03080eee,#03080eaa 40%,transparent 70%)}
+#nights{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(360px,100%)}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+#calls{justify-content:flex-end;align-items:center;background:linear-gradient(transparent 35%,#03080ef2 75%)}#calls>div{width:min(760px,100%);display:grid;gap:12px}#line{min-height:5.8em;font-size:19px;max-width:none}
+#howto ul{text-align:left;max-width:66ch;margin:0;padding-left:20px;display:grid;gap:7px}
+#hud{position:fixed;inset:0;z-index:10;pointer-events:none}#hud button{pointer-events:auto}
+#top{position:absolute;top:10px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;text-shadow:0 2px 5px #000}
+#hour{font:400 36px/1 Creepster,serif;color:var(--amber)}
+#sys{display:flex;gap:10px;align-items:center;font-size:14px}#sys span{color:var(--moss)}#sys span.bad{color:#ff8275;background:none;animation:blink .7s steps(2) infinite}
+@keyframes blink{50%{opacity:.2}}
+#acts{position:absolute;left:12px;bottom:12px;display:flex;gap:8px}
+#mon{position:absolute;inset:0;background:repeating-linear-gradient(0deg,#0004 0 2px,#8f81 3px,transparent 4px)}
+#camname{position:absolute;left:14px;top:62px;font-size:20px;text-shadow:0 2px 5px #000}
+#panel{position:absolute;right:10px;bottom:10px;width:min(360px,52vw);display:grid;gap:6px}
+#map{position:relative;height:clamp(140px,38vh,270px);background:#06141cd9;border:2px solid #2f7a86;pointer-events:auto}
+#map svg{position:absolute;inset:0;width:100%;height:100%}#map line{stroke:#2f7a86;stroke-width:1.5}
+#map button,#map b{position:absolute;transform:translate(-50%,-50%);min-height:0;width:42px;height:28px;padding:0;font-size:14px}
+#map b{color:var(--amber);height:auto;width:auto;text-align:center}
+#map button.sealed{background:var(--red);border-color:#ffd0c8}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:6px}.two button{font-size:13px;padding:4px;min-height:36px}
+#toast{position:fixed;z-index:15;left:50%;top:100px;transform:translateX(-50%);width:max-content;max-width:min(560px,92vw);background:#06141cf2;border:2px solid #2f7a86;padding:9px 14px;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none}#toast.on{opacity:1}
+@media(max-height:520px){#map{height:128px}#map button{height:22px;width:34px;font-size:12px}.two button,#play,#vent{min-height:28px;padding:3px}#panel{gap:4px}#camname{font-size:15px}}
+@media(max-width:600px){#panel{left:10px;width:auto;bottom:66px}#map{height:200px}#sys{flex-direction:column;align-items:flex-end;gap:2px}#camname{top:80px}}
+
+#nights button:last-child{grid-column:1/-1}
+#sliders{display:grid;gap:8px;width:min(560px,100%)}#sliders label{display:grid;grid-template-columns:11em 1fr 7em;gap:10px;align-items:center;text-align:left;font-size:14px}#sliders input{width:100%;accent-color:var(--moss)}
+#meters{display:grid;gap:4px;justify-items:end;font-size:13px}#meters div{display:flex;gap:8px;align-items:center}#meters progress{width:110px;height:10px;accent-color:var(--moss)}#meters .bad{color:#ff8275;animation:blink .7s steps(2) infinite}
+#acts{right:12px;justify-content:center;flex-wrap:wrap}#acts button{touch-action:none}
+#vents{position:absolute;left:12px;right:12px;bottom:74px;display:flex;justify-content:space-between}#vents button{touch-action:none}
+#wind{touch-action:none;background:#3a1c58e6;border-color:#c890ff}#wind.on{background:#c890ff;color:#180828}
+#map button{width:34px}
+#panel{bottom:66px}
+#helmet{position:absolute;inset:0;background:radial-gradient(ellipse 62% 66% at 50% 48%,transparent 0 62%,#0a0703 64%,#b8863a 66%,#6a4a1c 70%,#1a1208 73%,#0b0804 100%)}
+#helmet::before,#helmet::after{content:"";position:absolute;top:0;bottom:0;left:50%;width:10px;margin-left:-5px;background:#6a4a1c99}#helmet::before{top:48%;bottom:auto;height:10px;left:14%;width:72%;margin:0}
+@media(max-height:520px){#panel{bottom:54px;width:min(300px,46vw)}#map{height:130px}#vents{bottom:62px}#map button{width:28px;height:22px}}
+@media(max-width:600px){#panel{bottom:120px;width:auto;left:10px}#sliders label{grid-template-columns:1fr auto}#sliders input{grid-row:2;grid-column:1/-1}#sys{gap:4px}}
+</style></head><body>
+<canvas id="view"></canvas><canvas id="noise" class="over" width="160" height="90"></canvas>
+<div id="vig" class="over"></div><div id="dark" class="over"></div>
+<div id="hud" hidden>
+ <div id="helmet" hidden></div>
+ <div id="mon" hidden><div id="camname"></div><div id="panel"><button id="wind">Hold to wind (W)</button><div id="map"></div></div></div>
+ <div id="top"><div><div id="hour">12 AM</div><div id="nlabel"></div></div><div id="meters"><div>Flashlight <progress id="batt" max="100" value="100"></progress></div><div id="boxwrap"><span id="boxlabel">Music box</span> <progress id="boxm" max="100" value="100"></progress></div><button id="pausebtn">Pause</button></div></div>
+ <div id="vents"><button id="left">Left vent light (A)</button><button id="right">Right vent light (D)</button></div>
+ <div id="acts"><button id="mask">Helmet (S)</button><button id="light">Flashlight (Ctrl)</button><button id="cams">Cameras (C)</button></div>
+</div>
+<div id="toast" role="status"></div>
+<section id="menu" class="scr"><h1>Toybox<br>Terror 2</h1><p>Kit has the night desk at an aquarium fun center. The office has no doors, and the mascots like to visit.</p><div id="nights"></div><button id="bhow">How to play</button></section>
+<section id="howto" class="scr mid" hidden><h2>How to play</h2><ul>
+<li><b>Survive</b> from 12 AM to 6 AM. Move the mouse or drag to look around.</li>
+<li><b>Helmet (S):</b> when Tusks or Gully step into your office, or Inky or Dot sit in a vent, put it on and keep it on until they leave.</li>
+<li><b>Vent lights (hold A or D):</b> look into the left and right vents.</li>
+<li><b>Flashlight (hold Ctrl, F or Space):</b> light the hallway to push Chomps back. The helmet does not work on the shark. The battery does not refill during the night.</li>
+<li><b>Music box:</b> open the cameras (C), pick camera 9 and hold the wind button (W). If the music stops, Lady Luma comes.</li>
+<li><b>P</b> pauses.</li></ul><button data-menu>Back</button></section>
+<section id="custom" class="scr mid" hidden><h2>Custom Night</h2><div id="sliders"></div><div class="row"><button id="cstart">Start</button><button data-menu>Back</button></div></section>
+<section id="calls" class="scr" hidden><div><h2 id="callnight"></h2><p id="line"></p><div class="row" style="justify-content:flex-start"><button id="next">Next</button><button id="skip">Skip call</button></div></div></section>
+<section id="over" class="scr mid" hidden><h2 id="overh">Caught</h2><p id="tip"></p><div class="row"><button id="retry">Try again</button><button data-menu>Menu</button></div></section>
+<section id="win" class="scr mid" hidden><h2>6 AM</h2><p id="wp"></p><div class="row"><button id="wnext">Next night</button><button data-menu>Menu</button></div></section>
+<section id="pause" class="scr mid" hidden><h2>Paused</h2><div class="row"><button id="resume">Keep playing</button><button data-menu>Menu</button></div></section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+const T = THREE, $ = id => document.getElementById(id), rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const renderer = new T.WebGLRenderer({ canvas: $('view'), antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.6));
+const scene = new T.Scene(); scene.background = new T.Color(0x02060a); scene.fog = new T.Fog(0x02060a, 6, 18);
+const camera = new T.PerspectiveCamera(68, 1, .1, 60); camera.rotation.order = 'YXZ'; scene.add(camera);
+function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 1 ? 84 : 68; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+scene.add(new T.HemisphereLight(0x7fb0c0, 0x14161c, .34));
+// a fixed set of lights whose brightness changes, so shaders never need rebuilding
+const lamp = new T.PointLight(0x9fe0ff, .85, 8, 1.6); lamp.position.set(0, 2.6, 0); scene.add(lamp);
+const camLamp = new T.PointLight(0x9fdcc8, 1.1, 10, 1.5); scene.add(camLamp);
+const flash = new T.SpotLight(0xfff2cc, 0, 24, .34, .5, 1); scene.add(flash); scene.add(flash.target);
+const ventLights = [-1, 1].map(s => { const l = new T.PointLight(0xffe9a0, 0, 3, 1.5); l.position.set(s * 2.45, 1.5, -2.75); scene.add(l); return l; });
+
+const mats = {};
+const mat = (c, o) => { const k = c + JSON.stringify(o || 0); return mats[k] || (mats[k] = new T.MeshStandardMaterial(Object.assign({ color: c, roughness: .85 }, o))); };
+function mesh(geo, c, x, y, z, p, o) { const m = new T.Mesh(geo, typeof c === 'number' ? mat(c, o) : c); m.position.set(x, y, z); p.add(m); return m; }
+const box = (w, h, d, c, x, y, z, p, o) => mesh(new T.BoxGeometry(w, h, d), c, x, y, z, p, o);
+const cyl = (a, b, h, c, x, y, z, p, o, n = 12) => mesh(new T.CylinderGeometry(a, b, h, n), c, x, y, z, p, o);
+const ball = (r, c, x, y, z, p, o) => mesh(new T.SphereGeometry(r, 16, 12), c, x, y, z, p, o);
+const egg = (r, sx, sy, sz, c, x, y, z, p, o) => { const m = ball(r, c, x, y, z, p, o); m.scale.set(sx, sy, sz); return m; };
+const glow = (c, i = 1) => ({ emissive: c, emissiveIntensity: i });
+
+function canvasMat(w, h, draw, lit = .25) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new T.CanvasTexture(c); return new T.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: lit, roughness: 1 });
+}
+function sign(text, sub, bg, p, x, y, z, w = 1.4) {
+  const m = canvasMat(256, 160, g => { g.fillStyle = bg; g.fillRect(0, 0, 256, 160); g.strokeStyle = '#d8f4ee'; g.lineWidth = 6; g.strokeRect(8, 8, 240, 144); g.fillStyle = '#effffb'; g.textAlign = 'center'; g.font = 'bold 34px Georgia'; g.fillText(text, 128, 74, 220); g.font = '20px Georgia'; g.fillText(sub, 128, 116, 220); for (let i = 0; i < 220; i++) { g.fillStyle = 'rgba(0,0,0,' + Math.random() * .35 + ')'; g.fillRect(Math.random() * 256, Math.random() * 160, rnd(1, 7), rnd(1, 3)); } });
+  return mesh(new T.PlaneGeometry(w, w * .625), m, x, y, z, p);
+}
+
+/* ---------- the office: hallway ahead, a vent on each side ---------- */
+const office = new T.Group(); scene.add(office);
+const WALL = 0x1d3a45, WALL2 = 0x16303a;
+box(7, .2, 6, 0x121a1e, 0, -.1, .4, office); box(7, .2, 6, 0x0a1216, 0, 3.2, .4, office); box(7, 3.2, .2, WALL2, 0, 1.6, 3.4, office);
+for (const x of [-3.5, 3.5]) box(.2, 3.2, 6, WALL2, x, 1.6, .4, office);
+box(2.4, .6, .2, WALL, 0, 2.9, -2.6, office);
+for (const s of [-1, 1]) {
+  box(.75, 3.2, .2, WALL, s * 1.575, 1.6, -2.6, office); box(.55, 3.2, .2, WALL, s * 3.225, 1.6, -2.6, office);
+  box(1, 1.5, .2, WALL, s * 2.45, 2.45, -2.6, office); box(1, .75, .2, WALL, s * 2.45, .375, -2.6, office);
+  // the vent tunnel
+  box(1.1, .08, 1.6, 0x3c4a4e, s * 2.45, .72, -3.4, office, { metalness: .5 }); box(1.1, .08, 1.6, 0x2c383c, s * 2.45, 1.73, -3.4, office);
+  for (const e of [-1, 1]) box(.06, 1.05, 1.6, 0x303e42, s * 2.45 + e * .53, 1.22, -3.4, office);
+  box(1.1, 1.05, .08, 0x05080a, s * 2.45, 1.22, -4.2, office);
+  box(1.14, .08, .06, 0x8fa3a0, s * 2.45, 1.73, -2.48, office, { metalness: .7 });
+  sign(s < 0 ? 'LEFT VENT' : 'RIGHT VENT', 'keep shut? broken.', '#4a2416', office, s * 2.45, 2.0, -2.48, .6);
+}
+// hallway
+box(2.4, .2, 10, 0x0e1a20, 0, -.1, -7.6, office); box(2.4, .2, 10, 0x081015, 0, 2.75, -7.6, office); box(2.4, 2.8, .2, 0x0b1a22, 0, 1.4, -12.6, office);
+for (const s of [-1, 1]) { box(.2, 2.8, 10, 0x132b34, s * 1.3, 1.4, -7.6, office); for (let z = -4; z > -12; z -= 2.4) { cyl(.28, .28, .06, 0x0b3a5a, s * 1.18, 1.7, z, office, glow(0x06243a, .9), 20).rotation.z = Math.PI / 2; } }
+// desk
+box(2.6, .08, .8, 0x3b2a1c, 0, .72, -1.35, office); for (const x of [-1.2, 1.2]) box(.1, .72, .7, 0x2a1d12, x, .36, -1.35, office);
+cyl(.08, .07, .18, 0xc8503c, .8, .85, -1.3, office); box(.35, .02, .28, 0xd9d2b0, -.75, .77, -1.2, office).rotation.y = .3;
+const fan = new T.Group(); fan.position.set(-1.05, 1.02, -1.4); office.add(fan); cyl(.12, .14, .04, 0x333a3d, 0, -.24, 0, fan); cyl(.02, .02, .24, 0x333a3d, 0, -.12, 0, fan);
+const blades = new T.Group(); fan.add(blades); for (let i = 0; i < 4; i++) { const b = new T.Group(); b.rotation.z = i * Math.PI / 2; box(.07, .17, .012, 0x7a8a8c, 0, .1, 0, b); blades.add(b); }
+sign('BUBBLY BAY', 'where the fish wave back!', '#0f4a58', office, -2.3, 2.65, -2.48, .9);
+sign('LADY LUMA', 'sings you to sleep', '#3a1c58', office, 2.3, 2.65, -2.48, .9);
+
+/* ---------- camera rooms ---------- */
+const NAMES = ['Splash Stage', 'Shark Tank', 'Gift Shop', 'Touch Pool', 'Penguin Slide', 'Snack Bar', 'Left Pipe', 'Right Pipe', 'Clam Cove'];
+let clam;
+const rooms = NAMES.map((name, i) => {
+  const g = new T.Group(); g.position.set(40 + i * 24, 0, 0); scene.add(g); g.visible = false;
+  if (i === 6 || i === 7) {
+    for (let k = 0; k < 7; k++) { const z = -k * 1.1; box(2.4, .08, 1.05, 0x4d6064, 0, 0, z, g, { metalness: .5 }); for (const s of [-1, 1]) box(.08, 2.3, 1.05, 0x384a50, s * 1.2, 1.15, z, g); box(2.5, .1, .1, 0x223034, 0, 2.3, z, g); }
+    return { name, g, cy: 1.7, cz: 2.2, look: [0, .9, -3] };
+  }
+  const hue = [0x24445c, 0x0e3550, 0x3c2c4c, 0x1d4440, 0x2a4860, 0x4a3428, 0, 0, 0x2a2048][i];
+  box(8, .2, 8, 0x131a20, 0, -.1, -1, g); box(8, 4, .2, hue, 0, 2, -5, g); for (const s of [-1, 1]) box(.2, 4, 8, hue, s * 4, 2, -1, g);
+  const table = (x, z, c) => { cyl(.6, .6, .08, c, x, .85, z, g); cyl(.08, .14, .85, 0x222a2e, x, .42, z, g); };
+  if (i === 0) { box(6.4, .35, 2.4, 0x2f5f70, 0, .17, -3.7, g); for (const s of [-1, 1]) for (let k = 0; k < 3; k++) cyl(.17, .17, 3.4, 0x1c6a78, s * (3.6 - k * .3), 2.1, -4.7 + (k % 2) * .15, g); sign('THE BUBBLY BAND', 'shows at 12, 2 and 4', '#14405a', g, 0, 3, -4.85, 2.4); }
+  if (i === 1) { box(6.6, 2.9, .06, 0x08304a, 0, 1.9, -4.86, g, glow(0x0a3a5c, .8)); for (const x of [-3.3, -1.1, 1.1, 3.3]) box(.1, 3, .1, 0x10181c, x, 1.9, -4.8, g); for (let k = 0; k < 14; k++) egg(.09, 1.8, 1, .4, [0xffa040, 0xffd860, 0x70e0c0][k % 3], rnd(-3, 3), rnd(.8, 3), -4.75, g, glow(0x302008)); sign('DANGER', 'do not tap the glass', '#6a1c14', g, 2.8, 3.2, -4.7, 1.1); }
+  if (i === 2) { for (const y of [.9, 1.8, 2.7]) { box(5.6, .1, .6, 0x4a3a5c, 0, y, -4.6, g); for (let x = -2.4; x <= 2.4; x += .6) { const c = [0xd0505c, 0x40a890, 0xd8a838, 0x4a78c0][Math.random() * 4 | 0]; if (Math.random() < .5) ball(.2, c, x, y + .24, -4.6, g); else box(.3, rnd(.25, .5), .25, c, x, y + .25, -4.6, g); } } box(1.6, 1, .7, 0x3a2a40, -2.6, .5, -2.4, g); }
+  if (i === 3) { cyl(1.7, 1.8, .6, 0x50706c, 0, .3, -3.2, g, 0, 24); cyl(1.55, 1.55, .04, 0x1a7090, 0, .61, -3.2, g, glow(0x0c3848), 24); for (let k = 0; k < 6; k++) cyl(0, .14, .1, 0xe0703c, rnd(-1, 1), .66, -3.2 + rnd(-1, 1), g, 0, 5); sign('TOUCH POOL', 'two fingers only', '#1c5a48', g, 0, 2.6, -4.85, 1.9); }
+  if (i === 4) { const s = box(1.4, .1, 4, 0x8ccce0, -2.1, 1.3, -3.2, g); s.rotation.x = .5; for (let k = 0; k < 6; k++) cyl(0, rnd(.4, .8), rnd(.8, 1.8), 0xb8dcec, rnd(1, 3.4), .6, rnd(-4.5, -3.6), g, 0, 6); sign('PENGUIN SLIDE', 'closed for repairs', '#24507a', g, .4, 2.8, -4.85, 1.9); }
+  if (i === 5) { box(5.4, 1.1, .8, 0x6a5a48, 0, .55, -4.2, g); for (let x = -2; x <= 2; x += .8) cyl(.14, .1, .32, [0xe05048, 0xf0e8d0][Math.random() * 2 | 0], x, 1.26, -4.2, g); table(-2.3, -2, 0x8a8a7a); table(2.4, -2.2, 0x8a8a7a); sign('SNACK REEF', 'fish sticks $3', '#7a3c14', g, 0, 2.7, -4.85, 1.9); }
+  if (i === 8) {
+    clam = new T.Group(); clam.position.set(0, 0, -3); g.add(clam);
+    egg(1.1, 1, .35, .9, 0xc89ab8, 0, .45, 0, clam);
+    const lid = egg(1.1, 1, .25, .9, 0xe0b8d0, 0, 1.45, -.75, clam); lid.rotation.x = -1; clam.userData.lid = lid;
+    ball(.28, mat(0xf4f0ff, { roughness: .2, metalness: .3, emissive: 0x3a3460 }), 0, .85, 0, clam);
+    const crank = new T.Group(); crank.position.set(1.35, .5, 0); clam.add(crank); box(.08, .5, .08, 0xd0b050, 0, .2, 0, crank, { metalness: .7 }); ball(.09, 0xd0b050, 0, .46, 0, crank); clam.userData.crank = crank;
+    sign('LADY LUMA', 'wind the music box', '#3a1c58', g, 0, 2.9, -4.85, 2);
+  }
+  return { name, g, cy: 2.5, cz: 2.4, look: [0, 1.1, -3] };
+});
+
+/* ---------- the characters (all original), each about 2.2 tall and facing +z ---------- */
+const eyes = (g, x, y, z, c = 0xfff0a0) => { for (const s of [-1, 1]) { ball(.11, 0x08080a, s * x, y, z, g); ball(.045, mat(c, glow(c, 1)), s * x, y, z + .095, g); } };
+const teeth = (g, w, y, z, n, down = true) => { for (let i = 0; i < n; i++) { const t = cyl(0, .045, .13, 0xf4eed8, -w / 2 + w * i / (n - 1), y, z, g, 0, 5); if (down) t.rotation.x = Math.PI; } };
+function makeWalrus() {
+  const g = new T.Group(), skin = 0x7a5440;
+  egg(.6, 1, 1.25, .85, skin, 0, .8, 0, g); egg(.4, 1, 1.2, .5, 0xb08a70, 0, .75, .38, g); ball(.4, skin, 0, 1.75, 0, g);
+  for (const s of [-1, 1]) { egg(.17, 1.3, 1, 1, 0xc9a68a, s * .17, 1.62, .34, g); cyl(.055, .008, .55, 0xf4eed8, s * .15, 1.28, .47, g); egg(.18, .6, 2, 1, skin, s * .65, .95, .05, g).rotation.z = s * .35; egg(.25, 1, .4, 1.5, skin, s * .35, .1, .2, g); }
+  ball(.08, 0x221410, 0, 1.72, .46, g); eyes(g, .15, 1.9, .3); cyl(.22, .3, .18, 0x14325a, 0, 2.18, 0, g); ball(.06, 0xd8b840, 0, 2.2, .27, g);
+  return g;
+}
+function makePelican() {
+  const g = new T.Group(), white = 0xd8dcd4;
+  egg(.45, 1, 1.2, 1, white, 0, .9, 0, g); cyl(.12, .18, .6, white, 0, 1.55, 0, g); ball(.3, white, 0, 1.95, 0, g);
+  const top = egg(.16, .9, .5, 3.2, 0xe09a28, 0, 1.9, .65, g); top.rotation.x = .12; egg(.2, .8, 1, 2.2, 0xc86a30, 0, 1.68, .55, g); teeth(g, .18, 1.83, .9, 4);
+  for (const s of [-1, 1]) { egg(.3, .35, 1.6, .9, 0x9aa4a4, s * .48, .95, -.05, g).rotation.z = s * .25; cyl(.05, .05, .5, 0xe09a28, s * .18, .25, 0, g); egg(.15, 1, .25, 1.6, 0xe09a28, s * .18, .04, .1, g); }
+  eyes(g, .15, 2.04, .22, 0xff7060); sign('GULLY', 'say fish!', '#1c5a70', g, 0, 1.05, .47, .42);
+  return g;
+}
+function makeOctopus() {
+  const g = new T.Group(), skin = 0x8a3c8c;
+  egg(.6, 1, 1.15, .95, skin, 0, 1.45, 0, g); eyes(g, .22, 1.45, .55, 0x80ffe0); egg(.13, 1.5, .7, .5, 0x1c0820, 0, 1.12, .52, g); teeth(g, .26, 1.16, .6, 5);
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + .4; for (let k = 0; k < 5; k++) ball(.17 - k * .025, skin, Math.cos(a) * (.3 + k * .2), .85 - k * .2 + (k === 4 ? .1 : 0), Math.sin(a) * (.25 + k * .17), g); }
+  return g;
+}
+function makeTurtle() {
+  const g = new T.Group(), skin = 0x5c9a48;
+  egg(.65, 1, 1.15, .65, 0x2e4a22, 0, .9, -.2, g); egg(.48, 1, 1.2, .5, 0xd0c478, 0, .88, .12, g);
+  for (let k = 0; k < 3; k++) box(.8, .03, .03, 0x8a7c3c, 0, .65 + k * .25, .37, g);
+  cyl(.15, .2, .4, skin, 0, 1.55, .1, g); egg(.33, 1, .9, 1.1, skin, 0, 1.88, .18, g); eyes(g, .16, 1.98, .44); box(.3, .05, .1, 0x10200c, 0, 1.72, .5, g); teeth(g, .24, 1.73, .54, 4);
+  for (const s of [-1, 1]) { egg(.17, 1, 2.2, 1, skin, s * .65, .95, .05, g).rotation.z = s * .5; egg(.2, 1, 1.4, 1, skin, s * .3, .25, 0, g); }
+  return g;
+}
+function makeShark() {
+  const g = new T.Group(), skin = 0x4a6c84;
+  egg(.55, 1, 1.5, .85, skin, 0, 1, 0, g); egg(.4, 1, 1.5, .5, 0xc4d0d4, 0, .9, .3, g);
+  egg(.5, 1, .75, 1.15, skin, 0, 1.95, .15, g); egg(.34, 1, .7, 1, 0x3a0c10, 0, 1.65, .42, g);
+  teeth(g, .5, 1.76, .7, 7); teeth(g, .42, 1.5, .68, 6, false); egg(.36, 1, .35, 1.1, skin, 0, 1.38, .3, g);
+  eyes(g, .34, 2.08, .52, 0xff3828); cyl(0, .26, .65, skin, 0, 2.55, -.1, g, 0, 4).rotation.x = -.4;
+  for (const s of [-1, 1]) { const f = cyl(0, .2, .9, skin, s * .68, 1, 0, g, 0, 4); f.rotation.z = -s * 2.3; egg(.2, 1, 1.8, 1, skin, s * .25, .3, 0, g); }
+  return g;
+}
+function makeLuma() {
+  const g = new T.Group(), jelly = { transparent: true, opacity: .75, emissive: 0x4a1c78, emissiveIntensity: .7 };
+  egg(.65, 1, .8, 1, 0xc890ff, 0, 1.85, 0, g, jelly); eyes(g, .2, 1.85, .57, 0xffffff); egg(.1, 1, 1.4, .5, 0x180828, 0, 1.58, .57, g);
+  for (let i = 0; i < 9; i++) { const x = (i - 4) * .13; for (let k = 0; k < 7; k++) ball(.055 - k * .004, 0xe0b0ff, x + Math.sin(k * 1.3 + i) * .08, 1.45 - k * .21, (i % 2) * .2 - .1, g, jelly); }
+  return g;
+}
+const chars = [makeWalrus(), makePelican(), makeOctopus(), makeTurtle(), makeShark(), makeLuma()];
+for (const c of chars) { c.visible = false; scene.add(c); }
+// Every sound is synthesised here with Web Audio. No recordings.
+const Snd = (() => {
+  let ac, out, noise, amb, stat;
+  function init() {
+    if (ac) { ac.resume(); return; }
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+    ac = new C(); const comp = ac.createDynamicsCompressor(); out = ac.createGain(); out.gain.value = .8; out.connect(comp); comp.connect(ac.destination);
+    noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    amb = ac.createGain(); amb.gain.value = 0; amb.connect(out);
+    for (const [f, v] of [[46, .25], [46.6, .25], [69, .08]]) { const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.value = v; o.connect(g); g.connect(amb); o.start(); }
+    const n = ac.createBufferSource(), f = ac.createBiquadFilter(); stat = ac.createGain(); n.buffer = noise; n.loop = true; f.type = 'highpass'; f.frequency.value = 2400; stat.gain.value = 0; n.connect(f); f.connect(stat); stat.connect(out); n.start();
+  }
+  function tone(f, t, len, vol, type = 'sine', to) { if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + t; o.type = type; o.frequency.setValueAtTime(f, s); if (to) o.frequency.exponentialRampToValueAtTime(to, s + len); g.gain.setValueAtTime(.0001, s); g.gain.linearRampToValueAtTime(vol, s + .01); g.gain.exponentialRampToValueAtTime(.0001, s + len); o.connect(g); g.connect(out); o.start(s); o.stop(s + len + .05); }
+  function hiss(t, len, vol, freq, to) { if (!ac) return; const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), s = ac.currentTime + t; n.buffer = noise; n.loop = true; f.type = 'bandpass'; f.frequency.setValueAtTime(freq, s); if (to) f.frequency.exponentialRampToValueAtTime(to, s + len); g.gain.setValueAtTime(vol, s); g.gain.exponentialRampToValueAtTime(.0001, s + len); n.connect(f); f.connect(g); g.connect(out); n.start(s); n.stop(s + len + .05); }
+  let boxAt = 0, note = 0;
+  const TUNE = [659, 784, 880, 784, 659, 523, 587, 659, 587, 440, 523, 587];
+  // called every frame while the night runs; plays one music box note when it is due
+  function box(v) { if (!ac || ac.currentTime < boxAt || v <= 0) return; const f = TUNE[note++ % TUNE.length]; tone(f * 2, 0, .8, .07 * v, 'sine'); tone(f * 4, 0, .3, .02 * v, 'triangle'); boxAt = ac.currentTime + .42; }
+  return {
+    box,
+    maskOn: () => { hiss(0, .35, .3, 900, 200); tone(120, 0, .25, .3, 'triangle', 70); },
+    maskOff: () => hiss(0, .25, .2, 300, 1200),
+    bubble: v => { for (let i = 0; i < 5; i++) tone(rnd(180, 300), i * .09, .08, v, 'sine', 600); },
+    wind: () => tone(rnd(500, 560), 0, .05, .08, 'square'),
+    out: () => [880, 830, 660, 622, 440].forEach((f, i) => tone(f, i * .5, .9, .18, 'sine')),
+    init, pause: () => ac && ac.suspend(), resume: () => ac && ac.resume(),
+    ambience: v => amb && amb.gain.setTargetAtTime(v * .5, ac.currentTime, .4),
+    static: v => stat && stat.gain.setTargetAtTime(v, ac.currentTime, .05),
+    click: () => tone(900, 0, .05, .12, 'square'),
+    call: () => { tone(880, 0, .35, .22, 'triangle', 620); tone(990, .45, .5, .2, 'triangle', 560); },
+    step: v => { hiss(0, .18, v, 220, 90); tone(70, 0, .2, v); hiss(.42, .18, v * .8, 200, 80); },
+    duct: v => { for (let i = 0; i < 4; i++) { tone(rnd(180, 420), i * .17, .12, v, 'square'); hiss(i * .17, .1, v, 1800); } },
+    seal: () => { hiss(0, .5, .35, 3000, 200); tone(90, .35, .4, .4, 'square', 40); },
+    broke: () => { tone(420, 0, .6, .22, 'sawtooth', 60); tone(330, .3, .3, .18, 'square'); tone(330, .75, .3, .18, 'square'); },
+    fixed: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, i * .09, .2, .14, 'triangle')),
+    phone: () => { for (const t of [0, .12, .24, .7, .82, .94]) tone(1150, t, .09, .1, 'square'); },
+    heart: () => { tone(58, 0, .14, .5); tone(50, .22, .16, .4); },
+    ghost: () => { tone(300, 0, 1, .25, 'sawtooth', 1400); tone(317, 0, 1, .25, 'sawtooth', 1350); hiss(0, .9, .3, 500, 4000); },
+    scare: () => { for (const f of [180, 193, 611, 877]) tone(f, 0, 1.3, .3, 'sawtooth', f * rnd(.4, 2.2)); hiss(0, 1.3, .8, 1200, 300); tone(55, 0, 1.3, .7, 'square', 30); },
+    chime: () => [392, 523, 659, 784, 659, 1046].forEach((f, i) => tone(f, i * .28, .7, .2, 'triangle'))
+  };
+})();
+/* ---------- rules ---------- */
+const WALRUS = 0, PELICAN = 1, OCTO = 2, TURTLE = 3, SHARK = 4, LUMA = 5;
+const WHO = ['Tusks the walrus', 'Gully the pelican', 'Inky the octopus', 'Dot the turtle', 'Chomps the shark', 'Lady Luma'];
+// numbers are camera rooms; H2 = far hallway, H1 = near hallway, VL / VR = inside a vent
+const PATHS = [[0, 5, 2, 'H2', 'H1'], [0, 4, 3, 'H2', 'H1'], [0, 3, 6, 'VL'], [0, 4, 7, 'VR']];
+const NIGHTS = [[2, 1, 0, 0, 2, 3], [3, 3, 3, 2, 4, 5], [5, 5, 5, 5, 6, 8], [7, 7, 7, 7, 9, 11], [10, 10, 10, 10, 12, 14], [14, 14, 14, 14, 16, 17]];
+const TITLES = ['Night 1', 'Night 2', 'Night 3', 'Night 4', 'Night 5', 'Night 6', 'Custom Night'];
+const TIPS = ['When Tusks or Gully reach your office, put the helmet on fast and keep it on until they leave.', 'When Tusks or Gully reach your office, put the helmet on fast and keep it on until they leave.', 'Check the vent lights. If Inky is there, wear the helmet until they go.', 'Check the vent lights. If Dot is there, wear the helmet until they go.', 'The helmet does not fool Chomps. Shine the flashlight down the hallway until Chomps backs off.', 'Keep winding the music box in Clam Cove, camera 9.'];
+const HOUR = 50, NIGHT = HOUR * 6;
+const MAP = [[50, 10], [16, 16], [82, 30], [24, 42], [68, 48], [84, 62], [16, 68], [72, 78], [44, 26]];
+const CALLS = [
+  ["Kit? It's your uncle Sid. Thanks for taking the night desk at Bubbly Bay. There are no doors in there, so listen up.", "If Tusks or Gully walk right into your office, put on the old diving helmet. They think you are one of the props.", "Chomps is different. Shine your flashlight down the hallway and Chomps goes back. The helmet will not help you.", "Last thing. Camera 9. Keep that music box wound up. Do not let it stop."],
+  ["Night two. The octopus and the turtle use the vents. Press the vent lights to look inside.", "If you see one, helmet on, and wait until it leaves.", "And your flashlight battery does not refill until morning."],
+  ["Your grandpa Gus says he built that music box. Lady Luma only sleeps while it plays.", "So wind it early, wind it often, then get your eyes back on the hallway."],
+  ["The owners want to open on Saturday. I told them the fish are fine. The fish are not fine.", "Do not stay on the cameras too long, Kit. Something could be waiting when you look up."],
+  ["Last night of the week. Gus says if the box plays until six, Luma can finally rest.", "You know the drill. Light, helmet, music. You've got this."],
+  ["Night six. You came back? They are all wide awake. Good luck, kid."]
+];
+let save = { done: [], custom: [5, 5, 5, 5, 5, 5] }; try { save = Object.assign(save, JSON.parse(localStorage.getItem('nighttide_v1') || '{}')); } catch (e) { }
+const store = () => { try { localStorage.setItem('nighttide_v1', JSON.stringify(save)); } catch (e) { } };
+let mode = 'menu', paused = false, G = null, night = 0, call = null, scare = null, clock = 0, last = 0, toastT = 0;
+const look = { yaw: 0, pitch: 0, ty: 0, tp: 0 }, held = { light: false, left: false, right: false, wind: false };
+const noiseCtx = $('noise').getContext('2d'), noiseImg = noiseCtx.createImageData(160, 90);
+
+function screen(id) { for (const s of ['menu', 'howto', 'custom', 'calls', 'over', 'win', 'pause']) $(s).hidden = s !== id; $('hud').hidden = mode !== 'play'; }
+function toast(t, s = 4) { $('toast').textContent = t; $('toast').classList.add('on'); toastT = s; }
+function release() { for (const k in held) held[k] = false; }
+function quiet() { release(); Snd.static(0); $('noise').style.opacity = 0; $('dark').style.opacity = 0; $('helmet').hidden = true; $('mon').hidden = true; $('toast').classList.remove('on'); for (const b of document.querySelectorAll('#hud button')) b.classList.remove('on'); }
+function toMenu() { mode = 'menu'; paused = false; G = null; scare = null; call = null; quiet(); Snd.resume(); Snd.ambience(.5); screen('menu'); drawMenu(); }
+function drawMenu() {
+  $('nights').replaceChildren(...TITLES.map((t, i) => { const b = document.createElement('button'); b.textContent = t + (save.done.includes(i) ? ' ✓' : ''); b.onclick = () => i === 6 ? drawCustom() : startCall(i); return b; }));
+}
+function drawCustom() {
+  $('sliders').replaceChildren(...WHO.map((name, i) => {
+    const l = document.createElement('label'), s = document.createElement('input'), n = document.createElement('span'), v = document.createElement('b');
+    n.textContent = name; s.type = 'range'; s.min = 0; s.max = 20; s.value = save.custom[i];
+    const show = () => v.textContent = +s.value ? s.value : 'On vacation';
+    s.oninput = () => { save.custom[i] = +s.value; show(); store(); }; show(); l.append(n, s, v); return l;
+  }));
+  screen('custom');
+}
+function startCall(n) { Snd.init(); Snd.resume(); Snd.ambience(.6); Snd.phone(); night = n; mode = 'call'; scare = null; quiet(); call = { i: 0, ch: 0 }; $('callnight').textContent = TITLES[n]; $('line').textContent = ''; screen('calls'); }
+function nextLine() { if (!call) return; const L = CALLS[night][call.i]; if (call.ch < L.length) { call.ch = L.length; $('line').textContent = L; return; } call.i++; call.ch = 0; if (call.i >= CALLS[night].length) startNight(); }
+function startNight() {
+  Snd.init(); Snd.resume(); call = null; scare = null; mode = 'play'; paused = false; quiet();
+  const ai = night === 6 ? save.custom.slice() : NIGHTS[night].slice();
+  G = { t: 0, hour: 0, ai, mon: false, mask: false, cam: 0, battery: 100, box: 100, out: 0, shark: 0, sharkT: 0, pos: [0, 0, 0, 0], move: [14, 17, 20, 23], stay: [0, 0, 0, 0], office: null, glitch: 0, heart: 0, windT: 0, warn: 0 };
+  look.yaw = look.pitch = look.ty = look.tp = 0; screen(null); Snd.ambience(1); drawHud();
+  if (night === 0) toast('Light the hallway with Ctrl. Wind the music box on camera 9 (C).', 7);
+}
+
+/* ---------- player actions ---------- */
+function monitor(on) {
+  if (mode !== 'play' || paused || on === G.mon || (on && G.mask)) return;
+  G.mon = on; release(); $('mon').hidden = !on; $('cams').classList.toggle('on', on); G.glitch = .3; Snd.click(); drawHud();
+}
+function mask(on) {
+  if (mode !== 'play' || paused || on === G.mask) return;
+  if (on) monitor(false);
+  G.mask = on; release(); $('helmet').hidden = !on; $('mask').classList.toggle('on', on); on ? Snd.maskOn() : Snd.maskOff(); drawHud();
+}
+function pick(i) { if (!G || !G.mon) return; G.cam = i; G.glitch = .25; held.wind = false; Snd.click(); drawHud(); }
+function hold(k, on) {
+  if (mode !== 'play' || paused) on = false;
+  if (on && (G.mask || (G.mon && (k === 'left' || k === 'right')) || (k === 'wind' && !(G.mon && G.cam === 8)) || (k === 'light' && G.battery <= 0))) on = false;
+  if (held[k] !== on && k !== 'wind') Snd.click();
+  held[k] = on;
+}
+
+/* ---------- the night ---------- */
+function sendHome(i) { G.pos[i] = 0; G.stay[i] = 0; G.move[i] = rnd(9, 15); }
+function enterOffice(i) {
+  G.office = { i, t: clamp(1.9 - G.ai[i] * .045, 1, 1.9), masked: 0, wait: 0 };
+  G.glitch = .6; Snd.step(.5); release();
+}
+function caught(i) {
+  if (scare) return;
+  quiet(); mode = 'scare'; $('hud').hidden = true; G.mon = false;
+  scare = { t: 0, i }; $('overh').textContent = WHO[i] + ' got you'; $('tip').textContent = TIPS[i]; Snd.scare(); Snd.ambience(0);
+}
+function win() {
+  mode = 'win'; quiet(); Snd.ambience(0); Snd.chime();
+  if (!save.done.includes(night)) { save.done.push(night); store(); }
+  $('wp').textContent = night === 4 ? 'The music box played until sunrise. Lady Luma closed their eyes and drifted back into the clam. Kit can go home.' : night >= 5 ? 'You beat it. Uncle Sid owes you a very big breakfast.' : 'The lights come on. Everyone goes back to smiling.';
+  $('wnext').hidden = night >= 5; screen('win');
+}
+function stepRobot(i) {
+  const path = PATHS[i], here = path[G.pos[i]];
+  if (here === 'VL' || here === 'VR') return;
+  G.move[i] = rnd(4.2, 5.4);
+  if (Math.random() * 20 >= G.ai[i]) return;
+  if (here === 'H1') { if (!G.office) enterOffice(i); return; }
+  G.pos[i]++; const now = path[G.pos[i]];
+  if (now === 'VL' || now === 'VR') { G.stay[i] = clamp(10 - G.ai[i] * .25, 5, 10); Snd.duct(.13); }
+  else if (now === 'H1' || now === 'H2') Snd.step(now === 'H1' ? .28 : .14);
+  if (G.mon && (here === G.cam || now === G.cam)) G.glitch = .7;
+}
+function update(dt) {
+  G.t += dt; const h = Math.floor(G.t / HOUR); if (h !== G.hour) { G.hour = h; drawHud(); }
+  if (G.t >= NIGHT) return win();
+  // the walkers and crawlers
+  for (let i = 0; i < 4; i++) {
+    if (!G.ai[i] || (G.office && G.office.i === i)) continue;
+    const here = PATHS[i][G.pos[i]];
+    if (here === 'VL' || here === 'VR') {
+      if (G.mask) { G.warn += dt; if (G.warn > 2.2) { G.warn = 0; sendHome(i); Snd.duct(.08); } }
+      else if ((G.stay[i] -= dt) <= 0 && !G.office) enterOffice(i);
+      continue;
+    }
+    if ((G.move[i] -= dt) <= 0) stepRobot(i);
+  }
+  if (!G.mask) G.warn = 0;
+  // someone is standing in the office
+  const o = G.office;
+  if (o) {
+    if (G.mask) { o.masked += dt; if (o.masked > 3.2) { sendHome(o.i); G.office = null; G.glitch = .7; Snd.step(.25); } }
+    else if (G.mon) { if ((o.wait += dt) > 5) monitor(false); }
+    else if (o.masked > 0 || (o.t -= dt) <= 0) return caught(o.i);
+    if (G.office && (G.heart -= dt) <= 0) { G.heart = .8; Snd.heart(); }
+  }
+  // the flashlight
+  if (held.light) { G.battery = Math.max(0, G.battery - 1.2 * dt); if (!G.battery) { held.light = false; toast('The flashlight battery is empty.'); } }
+  // Chomps creeps closer unless light is on them
+  if (G.ai[SHARK] && G.t > 15) {
+    const lit = held.light && (G.mon ? G.cam === 1 && G.shark < 40 : G.shark >= 40);
+    if (lit && G.sharkT < 1.6) { G.shark = Math.max(0, G.shark - (G.mon ? 12 : 24) * dt); if (G.shark < 100) G.sharkT = 0; }
+    else {
+      const before = G.shark; G.shark = Math.min(100, G.shark + G.ai[SHARK] * .17 * dt);
+      if (before < 40 && G.shark >= 40) { Snd.bubble(.2); if (G.mon && G.cam === 1) G.glitch = .7; }
+      if (G.shark >= 100 && (G.sharkT += dt) > 2.2) return caught(SHARK);
+    }
+  }
+  // the music box
+  if (G.ai[LUMA]) {
+    if (G.out > 0) { if ((G.out -= dt) <= 0) return caught(LUMA); }
+    else {
+      if (held.wind && G.mon && G.cam === 8) { G.box = Math.min(100, G.box + 15 * dt); if ((G.windT -= dt) <= 0) { G.windT = .12; Snd.wind(); } }
+      else if (G.t > 8) G.box = Math.max(0, G.box - (.5 + G.ai[LUMA] * .09) * dt);
+      if (!G.box) { G.out = rnd(8, 12); Snd.out(); toast('The music stopped. Lady Luma is coming.'); }
+      else Snd.box(G.mon && G.cam === 8 ? 1 : .25);
+    }
+  }
+  drawMeters();
+}
+const hourName = h => h === 0 ? '12 AM' : h + ' AM';
+function drawHud() {
+  if (!G) return;
+  $('hour').textContent = hourName(G.hour); $('nlabel').textContent = TITLES[night];
+  $('camname').textContent = G.mon ? `Cam ${G.cam + 1}: ${rooms[G.cam].name}` : '';
+  document.querySelectorAll('#map button').forEach((b, i) => b.classList.toggle('on', i === G.cam));
+  $('wind').hidden = G.cam !== 8;
+  $('left').hidden = $('right').hidden = G.mon; $('light').hidden = G.mask;
+  drawMeters();
+}
+function drawMeters() {
+  $('batt').value = G.battery; $('boxm').value = G.box;
+  const low = G.ai[LUMA] && G.box < 30; $('boxwrap').hidden = !G.ai[LUMA]; $('boxwrap').classList.toggle('bad', !!low); $('boxlabel').textContent = low ? 'WIND THE BOX!' : 'Music box';
+  for (const k of ['light', 'left', 'right', 'wind']) $(k).classList.toggle('on', held[k]);
+}
+
+/* ---------- drawing ---------- */
+function drawNoise() { const d = noiseImg.data; for (let i = 0; i < d.length; i += 4) { const v = Math.random() * 190; d[i] = v; d[i + 1] = v * 1.1; d[i + 2] = v * 1.15; d[i + 3] = 255; } noiseCtx.putImageData(noiseImg, 0, 0); }
+function place(i, x, y, z, s = 1, ry = 0) { const c = chars[i]; c.visible = true; c.position.set(x, y, z); c.scale.setScalar(s); c.rotation.set(0, ry, 0); }
+const SPOT = [[-1.5, -3.2], [1.5, -3.2], [-2.7, -2], [2.7, -2]];
+function placeAll(view) {
+  for (const c of chars) c.visible = false;
+  for (let i = 0; i < 4; i++) {
+    if (!G.ai[i]) continue;
+    if (G.office && G.office.i === i) { if (view < 0) place(i, 0, -.25, -2.25, 1); continue; }
+    const here = PATHS[i][G.pos[i]];
+    if (here === 'H2' && view < 0) place(i, i ? .45 : -.45, 0, -9.5, .95);
+    else if (here === 'H1' && view < 0) place(i, i ? .4 : -.4, 0, -5, .95);
+    else if ((here === 'VL' || here === 'VR') && view < 0) place(i, here === 'VL' ? -2.72 : 2.72, .5, -3.35, .55);
+    else if (here === view) { const pipe = view === 6 || view === 7; place(i, (pipe ? 0 : SPOT[i][0]) + 40 + view * 24, view === 0 ? .35 : .05, pipe ? -3 : view === 0 ? -3.5 : SPOT[i][1], pipe ? .9 : 1); }
+  }
+  if (G.ai[SHARK]) {
+    if (view < 0 && G.shark >= 40 && G.shark < 100) place(SHARK, 0, 0, G.shark < 70 ? -11 : -6.5, 1);
+    if (view === 1 && G.shark < 40) place(SHARK, 64, G.shark < 20 ? -.7 : 0, -3.3 + (G.shark > 20 ? 1 : 0), 1.1);
+  }
+  if (G.ai[LUMA] && view === 8 && G.out <= 0 && G.box < 55) place(LUMA, 232, -1.6 + (55 - G.box) / 55 * 1.2, -3.1, .9);
+}
+function draw() {
+  const t = clock;
+  blades.rotation.z = t * 14;
+  let view = -1, light = 0;
+  look.yaw += (look.ty - look.yaw) * .14; look.pitch += (look.tp - look.pitch) * .14;
+  camera.position.set(0, 1.6, .35); camera.rotation.set(look.pitch, look.yaw, 0);
+  if (mode === 'play') {
+    view = G.mon ? G.cam : -1;
+    if (G.mon) {
+      const r = rooms[G.cam], x = 40 + G.cam * 24;
+      camera.position.set(x + Math.sin(t * .35) * .5, r.cy, r.cz); camera.lookAt(x, r.look[1], r.look[2]);
+      camLamp.position.set(x, 2.8, G.cam === 6 || G.cam === 7 ? -1 : -.8);
+    }
+    placeAll(view);
+  } else if (mode === 'scare') {
+    const k = Math.min(1, scare.t / .22);
+    for (const c of chars) c.visible = false;
+    camera.rotation.set(0, 0, 0);
+    place(scare.i, 0, -.25 - k * .15, -2.4 + k * .95, 1);
+  } else {
+    // the menu: the band waits in the dark
+    for (const c of chars) c.visible = false;
+    camera.position.set(40 + Math.sin(t * .2) * 1.2, 2.2, 2.6); camera.lookAt(40.3, 1.2, -3.4); camLamp.position.set(40, 2.8, -.8);
+    [[0, -1.6], [1, .3], [2, 1.9], [4, 3.2]].forEach(([i, x]) => place(i, 40 + x, .35, -3.6 - (i === 4 ? .4 : 0), .95)); view = 0;
+  }
+  rooms.forEach((r, i) => r.g.visible = i === view);
+  office.visible = view < 0;
+  if (clam) { clam.userData.crank.rotation.x = held.wind ? t * 9 : 0; clam.userData.lid.rotation.x = -1 - (G && G.out > 0 ? .5 : 0); }
+  if (chars[LUMA].visible) chars[LUMA].position.y += Math.sin(t * 2) * .05;
+  if (mode === 'play' && held.light) light = G.battery < 15 && Math.random() < .25 ? .6 : 2.6;
+  flash.intensity = light;
+  flash.position.copy(camera.position); camera.getWorldDirection(flash.target.position); flash.target.position.add(camera.position);
+  if (mode === 'play' && G.mon) flash.angle = .5; else flash.angle = .34;
+  camLamp.intensity = view < 0 ? 0 : mode === 'play' ? .75 : 1.1;
+  lamp.intensity = view >= 0 ? 0 : G && G.office ? .2 + Math.random() * .8 : .8 + Math.sin(t * 13) * .03;
+  ventLights[0].intensity = mode === 'play' && held.left && view < 0 ? 1.7 : mode === 'scare' ? 1 : 0;
+  ventLights[1].intensity = mode === 'play' && held.right && view < 0 ? 1.7 : mode === 'scare' ? 1 : 0;
+  renderer.render(scene, camera);
+}
+function frame(ms) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.05, (ms - last) / 1000 || 0); last = ms;
+  if (paused) return draw();
+  clock += dt;
+  if (toastT > 0 && (toastT -= dt) <= 0) $('toast').classList.remove('on');
+  if (mode === 'call' && call) { const L = CALLS[night][call.i]; if (call.ch < L.length) { call.ch = Math.min(L.length, call.ch + dt * 42); $('line').textContent = L.slice(0, Math.floor(call.ch)); } }
+  if (mode === 'play') update(dt);
+  let noise = 0;
+  if (mode === 'play') { G.glitch = Math.max(0, G.glitch - dt); noise = G.glitch > 0 ? .75 : G.mon ? .09 : 0; Snd.static(G.mon ? .015 + (G.glitch > 0 ? .1 : 0) : 0); }
+  if (mode === 'scare') { scare.t += dt; noise = scare.t > 1 ? (scare.t - 1) * 2 : 0; if (scare.t > 1.5) { mode = 'over'; Snd.static(0); screen('over'); } }
+  $('noise').style.opacity = Math.min(1, noise); if (noise > 0) drawNoise();
+  $('dark').style.opacity = mode === 'play' && G.office && !G.mon && Math.random() < .12 ? .7 : 0;
+  draw();
+}
+function setPause(p) { if (mode !== 'play') return; paused = p; release(); screen(p ? 'pause' : null); p ? Snd.pause() : Snd.resume(); }
+
+/* ---------- input ---------- */
+MAP.forEach(([x, y], i) => { const b = document.createElement('button'); b.textContent = i + 1; b.title = NAMES[i]; b.style.left = x + '%'; b.style.top = y + '%'; b.onclick = () => pick(i); $('map').append(b); });
+const you = document.createElement('b'); you.textContent = 'YOU'; you.style.left = '44%'; you.style.top = '90%'; $('map').append(you);
+for (const k of ['light', 'left', 'right', 'wind']) {
+  const b = $(k);
+  b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (err) { } hold(k, true); });
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(n, () => hold(k, false));
+  b.addEventListener('contextmenu', e => e.preventDefault());
+}
+$('cams').onclick = () => monitor(!G.mon); $('mask').onclick = () => mask(!G.mask); $('pausebtn').onclick = () => setPause(true); $('resume').onclick = () => setPause(false);
+$('next').onclick = nextLine; $('skip').onclick = startNight; $('retry').onclick = () => startNight(); $('wnext').onclick = () => startCall(night + 1);
+$('bhow').onclick = () => screen('howto'); $('cstart').onclick = () => { night = 6; startNight(); };
+for (const b of document.querySelectorAll('[data-menu]')) b.onclick = toMenu;
+const KEYS = { ControlLeft: 'light', ControlRight: 'light', KeyF: 'light', Space: 'light', KeyA: 'left', KeyD: 'right', KeyW: 'wind' };
+addEventListener('keydown', e => {
+  if (mode !== 'play') return;
+  if (e.code === 'KeyP' || e.code === 'Escape') return setPause(!paused);
+  if (paused) return;
+  if (e.ctrlKey) e.preventDefault(); // Ctrl is the flashlight, so stop browser shortcuts while it is held
+  if (KEYS[e.code]) { e.preventDefault(); if (!e.repeat) hold(KEYS[e.code], true); return; }
+  if (e.repeat) return;
+  if (e.code === 'KeyC') monitor(!G.mon);
+  if (e.code === 'KeyS') mask(!G.mask);
+  if (/^Digit[1-9]$/.test(e.code)) pick(+e.code[5] - 1);
+});
+addEventListener('keyup', e => { if (mode === 'play' && KEYS[e.code]) { e.preventDefault(); hold(KEYS[e.code], false); } });
+addEventListener('blur', release);
+addEventListener('contextmenu', e => { if (mode === 'play') e.preventDefault(); }); // Ctrl-click on a Mac opens a menu
+document.addEventListener('visibilitychange', () => { if (document.hidden) setPause(true); });
+let drag = null;
+$('view').addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY }; });
+addEventListener('pointerup', () => drag = null);
+addEventListener('pointermove', e => {
+  if (mode !== 'play' || G.mon || paused) return;
+  if (e.pointerType === 'mouse') { look.ty = -(e.clientX / innerWidth - .5) * 1.1; look.tp = -(e.clientY / innerHeight - .5) * .5; }
+  else if (drag) { look.ty = clamp(look.ty + (e.clientX - drag.x) * .004, -.75, .75); look.tp = clamp(look.tp + (e.clientY - drag.y) * .003, -.35, .3); drag = { x: e.clientX, y: e.clientY }; }
+});
+window.__G = () => ({ mode, G });
+toMenu(); requestAnimationFrame(frame);
+})();
+</script></body></html>
