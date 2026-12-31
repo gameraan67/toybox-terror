@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Count His Teeth</title>
+<meta name="claude:search" content="A first-person torch horror game set in a closed underground station. Find four fuses, shine your torch on a long-armed monster to count the red marks on his teeth, and type that number to work the lift.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#050406;color:#f1e9e4;font-family:"Trebuchet MS",system-ui,sans-serif;touch-action:none}
+canvas#view{position:fixed;inset:0;width:100%;height:100%}
+#hud{position:fixed;inset:0;pointer-events:none;display:none}
+#top{position:absolute;left:10px;top:10px;font-size:15px;line-height:1.5;text-shadow:0 1px 3px #000}
+#map{position:absolute;right:10px;top:10px;width:112px;height:112px;background:#0009;border:1px solid #fff3}
+#face{position:absolute;left:50%;top:8px;transform:translateX(-50%);width:min(34vw,190px);aspect-ratio:1;border:4px solid #777;border-radius:50%;background:#000;display:none}
+#facelabel{position:absolute;left:50%;top:calc(min(34vw,190px) + 14px);transform:translateX(-50%);display:none;white-space:nowrap;font-size:14px;text-shadow:0 1px 3px #000}
+#msg{position:absolute;left:0;right:0;bottom:24%;text-align:center;font-size:18px;padding:0 12px;text-shadow:0 1px 4px #000,0 0 8px #000}
+.btn{pointer-events:auto;font:inherit;font-weight:bold;color:#fff;background:#560000;border:2px solid #c33;border-radius:12px;padding:12px 22px;font-size:17px;cursor:pointer}
+#torchbtn{position:absolute;right:14px;bottom:18px;width:84px;height:84px;border-radius:50%;padding:0}
+#stick{position:absolute;width:104px;height:104px;border:2px solid #fff5;border-radius:50%;display:none}
+#stick i{position:absolute;left:30px;top:30px;width:40px;height:40px;border-radius:50%;background:#fff6}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:safe center;gap:12px;padding:16px;text-align:center;background:#0a0608f2;overflow:auto;touch-action:pan-y}
+.screen.on{display:flex}
+h1{font-size:clamp(30px,8vw,56px);color:#ff2a2a;letter-spacing:2px}
+p{max-width:520px;line-height:1.45}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}
+#cast{display:flex;gap:30px;align-items:flex-end;height:min(30vh,230px)}
+#cast img,#cast canvas{height:100%;width:auto}
+.sel{background:#c11;border-color:#fff}
+#num{font-size:56px;font-weight:bold;min-width:96px}
+#scare{position:fixed;inset:0;display:none;width:100%;height:100%;background:#000}
+</style></head><body>
+<canvas id="view"></canvas>
+<div id="hud">
+  <div id="top"></div>
+  <canvas id="map" width="112" height="112"></canvas>
+  <canvas id="face" width="300" height="300"></canvas>
+  <div id="facelabel">Count the red marks on his teeth!</div>
+  <div id="msg"></div>
+  <div id="stick"><i></i></div>
+  <button class="btn" id="torchbtn">TORCH</button>
+</div>
+<div class="screen on" id="title">
+  <h1>COUNT HIS TEETH</h1>
+  <div id="cast"></div>
+  <p>People keep going missing in the old Lantern Street station. Lewis, 20, Kai's eldest cousin, takes his big torch down to find out how many.</p>
+  <p>Find <b>4 fuses</b> to power the lift. The lift will only open if you type <b>how many red marks are on his teeth</b>. Shine your torch on him to count them.</p>
+  <p style="font-size:14px;opacity:.8">Keyboard: W A S D or arrows to move and turn, drag the mouse to look, F or Space for the torch.<br>Touch: left thumb walks, right thumb looks. Torch off makes you harder to see.</p>
+  <div class="row" id="diff"><button class="btn" data-d="0">Easy</button><button class="btn sel" data-d="1">Normal</button><button class="btn" data-d="2">Hard</button></div>
+  <button class="btn" id="start">Go down the stairs</button>
+</div>
+<div class="screen" id="keypad">
+  <h1>THE LIFT</h1>
+  <p>"HOW MANY HAS HE GOT?"</p>
+  <div class="row"><button class="btn" id="minus">−</button><span id="num">0</span><button class="btn" id="plus">+</button></div>
+  <div class="row"><button class="btn" id="enter">Enter</button><button class="btn" id="back">Go back and count</button></div>
+</div>
+<div class="screen" id="end"><h1 id="endh"></h1><div id="endart" style="height:30vh"></div><p id="endp"></p><button class="btn" id="again">Play again</button></div>
+<canvas id="scare"></canvas>
+<script>
+const ART={lewis:"data:image/svg+xml;base64,PHN2ZyB2ZXJzaW9uPSIxLjEiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiIHdpZHRoPSIzMjMuODE2ODEiIGhlaWdodD0iMzkzLjM2NTEiIHZpZXdCb3g9IjAsMCwzMjMuODE2ODEsMzkzLjM2NTEiIHhtbG5zOmMycGE9Imh0dHA6Ly9jMnBhLm9yZy9tYW5pZmVzdCI+PGRlZnM+PHJhZGlhbEdyYWRpZW50IGN4PSIzMTIuOTMzMDMiIGN5PSIxOTcuMTY2NzIiIHI9IjE5LjUiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiBpZD0iY29sb3ItMSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjOGU4ZThlIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjNWQ1ZDVkIi8+PC9yYWRpYWxHcmFkaWVudD48bGluZWFyR3JhZGllbnQgeDE9IjMyOC4xODMwMyIgeTE9IjE5OC4yOTE3MiIgeDI9IjM2Ny4xODMwMyIgeTI9IjE5OC4yOTE3MiIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiIGlkPSJjb2xvci0yIj48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNmZmZmZmYiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmZmZmZmYiIHN0b3Atb3BhY2l0eT0iMCIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKC05NC42MDgxMSwtMjYuNjIxMzkpIj48ZyBkYXRhLXBhcGVyLWRhdGE9InsmcXVvdDtpc1BhaW50aW5nTGF5ZXImcXVvdDs6dHJ1ZX0iIGZpbGwtcnVsZT0ibm9uemVybyIgc3Ryb2tlLWxpbmVjYXA9ImJ1dHQiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiIHN0cm9rZS1taXRlcmxpbWl0PSIxMCIgc3Ryb2tlLWRhc2hhcnJheT0iIiBzdHJva2UtZGFzaG9mZnNldD0iMCIgc3R5bGU9Im1peC1ibGVuZC1tb2RlOiBub3JtYWwiPjxwYXRoIGQ9Ik0yNzUuNSwxODkuNWMwLDE1LjA5NTc5IC0xMS4zNDIxMiwyNy4zMzMzNCAtMjUuMzMzMzQsMjcuMzMzMzRjLTEzLjk5MTIyLDAgLTI1LjMzMzMzLC0xMi4yMzc1NSAtMjUuMzMzMzMsLTI3LjMzMzM0YzAsLTE1LjA5NTc5IDExLjM0MjExLC0yNy4zMzMzNCAyNS4zMzMzMywtMjcuMzMzMzRjMTMuOTkxMjEsMCAyNS4zMzMzNCwxMi4yMzc1NSAyNS4zMzMzNCwyNy4zMzMzNHoiIGZpbGw9IiNmZmFhODgiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIi8+PHBhdGggZD0iTTIxOS42OTEwMSwxOTEuODg2N2wtMC45MDY2LC0yLjQ0NTA1Yy0xLjU4NTM5LC0yLjc4NjExIC0yLjU5NDg4LC01LjY4ODY1IC0zLjQ5ODExLC04Ljc2OTU2Yy0wLjM3NTg4LC0xLjI4MjE0IC0wLjkyMTQyLC00LjQ4MDU3IC0xLjkwMTQ2LC01LjgzODc2aC0xLjU1MTUxYy0xLjY1Njg1LDAgLTMsLTEuMzQzMTUgLTMsLTNjMCwtMS41NTcyMSAxLjE4NjQ0LC0yLjgzNzMgMi43MDQ2OCwtMi45ODU2NWwyLjcyNTYsLTAuMzAyODRjMy4xNjEyMiwtMS4wNjgyMSA2LjMzMDQ0LC0xLjg3MjkgOS40MjE2NywtMy4xNDk4MWMwLjA2ODQxLC0wLjAyODI2IDEuNTk0NTUsLTAuNzIwOTkgMi44Mjk2MywtMS4xOTU5OWMwLjEwMDQsLTEuMDA3ODggMC42OTk2MiwtMS44Njg5MSAxLjU0NzI0LC0yLjMzMjY2bDIuMTkwNTcsLTEuMjUxNzVjNC40MDI1NywtMy4wMjA5MSA5LjM3MDczLC0xLjkxOTI5IDEzLjc3MTg5LC00LjUwODA2YzEuNTMwOSwtMC45MDA0OCAwLjE3MDAyLC0xLjg3NDkyIDEuMDY1MTgsLTMuNDg2OWMwLjc5MDY4LC0xLjQyMzg0IDEuODMwMTUsLTIuODExMzQgMy4yMDAwNiwtMy42OTIxNWM0LjQ2Njk3LC0yLjg3MjE1IDE0LjAxNDI3LC0xLjYxMTMzIDE2LjU4MDczLDMuMjcyOTFjMC42MTMyOCwxLjE2NzE0IDAuNDM4OTYsMi41OTI1OSAwLjU5NDc5LDMuOTA5NzZjMS4wMTc4MSwtMC4xNjU4NCAyLjA4MDQ3LC0wLjA3NjI1IDMuMDk5NSwwLjA4MzAyYzIuNzI4OSwwLjQyNjUyIDguMzUzNjYsMi4xOTg2MiA5LjY4MjYxLDQuNzY4NzNjMC44MDg2NCwxLjU2Mzg2IC0wLjE4MzM0LDMuNTU5MTkgLTAuNzM5MjUsNS4yMjk2N2MtMC4yNzQwMiwwLjgyMzQxIC0xLjA2Mzk3LDEuMzc1NjMgLTEuNjY2NjcsMmMtMC4xMzcxNCwwLjE0MjA3IC0wLjY3MzA1LDAuMTM5NzEgLTAuNTI2MzIsMC4yNzE4NWMyLjEyNjI0LDEuOTE0ODggNy40MzExMiwtMC44MjU5OSA4LjQyNzM0LDMuOTcwODhjMC4yNjQ0MiwxLjI3MzIgLTQuMDc1NzYsNi43ODAxOCAtNS4wMjYyNyw4LjMxMzI0Yy0xLjYxODI1LDIuNjEwMDYgLTIuMzI4Myw0Ljg5NDY1IC0yLjYzOTc3LDcuMzQzMjJsMC40MTUxNiwtMC4yNzQwOWMwLDAgMi42ODMyOCwtMS4zNDE2NCA0LjAyNDkyLDEuMzQxNjRjMS4zNDE2NCwyLjY4MzI4IC0xLjM0MTY0LDQuMDI0OTIgLTEuMzQxNjQsNC4wMjQ5MmwtMC4yMzM3OCwtMC4yNzI5Yy0wLjc5NDY2LDEuMDE3MDIgLTEuMzkzOTcsMi4yNjEzOSAtMS45MjY2NiwzLjU3MDYxbDAuNDYyMjksMC4wNTc3OGwtMC4zMjg0LDIuNjI3MThjLTAuMTY1NDksMS41MDAzMyAtMS40MzczNCwyLjY2NzM4IC0yLjk4MTc3LDIuNjY3MzhjLTEuMDIwODIsMCAtMS45MjI1NiwtMC41MDk4NiAtMi40NjQ0NCwtMS4yODg4M2wtMS42NDM0MiwtMi4zMDA3OWwwLjA5NzA1LC0wLjA2OTMzbC0wLjI3MDMxLC0wLjIwMzEzYy0xLjE1ODE2LC0yLjY2ODExIC0yLjU3NzA2LC01LjE1NCAtMy44NjU4NiwtNy43NjM3NWMwLjQ0MDQyLC00LjA5MTYgLTUuNzEzODEsMi41OTU1MyAtNy4xODYzNSwyLjYyNTgzYy0yLjAwNzczLDAuMDQxMzEgLTcuMDExNzksLTQuMjY2ODUgLTguNDU0NjUsLTUuODc4NjhjLTAuMzI4OTIsLTAuMzY3NDUgLTAuMjA2MzQsLTEuMTA4NDEgLTAuNjQ2NTQsLTEuMzMwNzRjLTAuMzM1NDcsLTAuMTY5NDMgLTAuNjU2MzgsMC4zNzgwOCAtMS4wMTQ2MSwwLjQ5MTc0Yy0wLjY2NzExLDAuMjExNjUgLTEuMzk0NTQsMC4yMTg3NiAtMi4wNDQzMywwLjQ3ODc2Yy0zLjkyMzIsMS41Njk4MiAtMi43MzkyNiw2Ljg5NzQgLTguODk2MzUsNS44MTcxMWMtMS42Mjg3OCwtMC4yODU3OCAtMi4zOTc0OCwtMi4yOTEzNyAtMy40MzczLC0zLjU3NzIyYy0wLjg4ODg4LC0xLjA5OTIgLTEuNTkxMzQsLTIuMzQ1NDIgLTIuMjIwMTQsLTMuNjM5MTZjLTAuMDYwOCwwLjE2OTYzIC0wLjEyNzAzLDAuMzM2NDkgLTAuMjAwODQsMC40OTk0MmMtMC43MTYyMSwxLjU4MDk1IC0yLjYyNTIyLDIuNDE1NDEgLTMuMzMzMzMsNGMtMC42NTM2MiwxLjQ2MjY2IC0wLjA4ODE5LDMuMjAzMzYgLTAuMDg1MjQsNC44MDU0MmMwLDAgMCwzIC0zLDNjLTMsMCAtMywtMyAtMywtM2MwLjAwMDMyLC0wLjE5MjM0IC0wLjAwMTIyLC0wLjQwMTkxIC0wLjAwMzQzLC0wLjYyNTFjLTIuMDIwODcsMC4xMDQzIC0yLjgwNTU2LC0xLjk4ODIgLTIuODA1NTYsLTEuOTg4MnoiIGZpbGw9IiMwMDAwMDAiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwLjUiLz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyMzgsMTk5KSBzY2FsZSgwLjc1LDAuNzIpIHRyYW5zbGF0ZSgtMjM4LC0xOTkpIj48cGF0aCBkPSJNMjM4LjY3OTY1LDE5MC43Mzk4MmMwLjA0MDY4LC0wLjAyMDU4IDAuMDgxMjksLTAuMDM5NTIgMC4xMjE4MSwtMC4wNTY3OGMxLjk5Mzg2LC0wLjg0OTM1IDcuOTAyOTEsMi40OTU1MSA4LjQ5OTksNC40MTAxNGMxLjkwMTM5LDYuMDk4MDIgLTUuNjg4NDYsMTAuOTY0NjggLTEwLjgzNDU4LDkuNzE3NjdjLTEuNzE4OTcsLTAuNDE2NTQgLTMuOTY4NywtMC41ODA0IC00Ljg3MjYsLTIuMTAwN2MtMS44MDI5NywtMy4wMzI0OCAxLjk0NTQ0LC03Ljk5NTA3IDMuMjIyNTMsLTEwLjU1MTc5YzAsMCAxLjI4NzY0LC0yLjU3NTI5IDMuODYyOTMsLTEuNDE4NTN6IiBmaWxsPSIjZmZmZmZmIiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMC41Ii8+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDIzOCwxOTkpIHNjYWxlKDAuNzUsMC43MikgdHJhbnNsYXRlKC0yMzgsLTE5OSkiPjxwYXRoIGQ9Ik0yNDYuNSwxOTcuMzMzMzNjMCwyLjExNzA5IC0xLjQ5MjM4LDMuODMzMzMgLTMuMzMzMzMsMy44MzMzM2MtMS44NDA5NSwwIC0zLjMzMzMzLC0xLjcxNjI0IC0zLjMzMzMzLC0zLjgzMzMzYzAsLTIuMTE3MDkgMS40OTIzOCwtMy44MzMzMyAzLjMzMzMzLC0zLjgzMzMzYzEuODQwOTUsMCAzLjMzMzMzLDEuNzE2MjQgMy4zMzMzMywzLjgzMzMzeiIgZmlsbD0iIzAwMDAwMCIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjYxLDIwMCkgc2NhbGUoMC43NSwwLjcyKSB0cmFuc2xhdGUoLTI2MSwtMjAwKSI+PHBhdGggZD0iTTI2MC42Nzk2NSwxOTEuNDA2NDljMC4wNDA2OCwtMC4wMjA1OCAwLjA4MTMsLTAuMDM5NTIgMC4xMjE4MiwtMC4wNTY3OGMxLjk5Mzg2LC0wLjg0OTM0IDcuOTAyOTIsMi40OTU1MiA4LjQ5OTkxLDQuNDEwMTVjMS45MDEzOSw2LjA5ODAyIC01LjY4ODQ3LDEwLjk2NDY4IC0xMC44MzQ1OCw5LjcxNzY3Yy0xLjcxODk2LC0wLjQxNjU0IC0zLjk2ODY5LC0wLjU4MDQgLTQuODcyNTksLTIuMTAwN2MtMS44MDI5NywtMy4wMzI0OSAxLjk0NTQ1LC03Ljk5NTA3IDMuMjIyNTMsLTEwLjU1MTc5YzAsMCAxLjI4NzY0LC0yLjU3NTI4IDMuODYyOTIsLTEuNDE4NTN6IiBmaWxsPSIjZmZmZmZmIiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMC41Ii8+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDI2MSwyMDApIHNjYWxlKDAuNzUsMC43MikgdHJhbnNsYXRlKC0yNjEsLTIwMCkiPjxwYXRoIGQ9Ik0yNjguODMzMzMsMTk4LjMzMzM0YzAsMi4xMTcwOSAtMS40OTIzOSwzLjgzMzMzIC0zLjMzMzMzLDMuODMzMzNjLTEuODQwOTUsMCAtMy4zMzMzMywtMS43MTYyNCAtMy4zMzMzMywtMy44MzMzM2MwLC0yLjExNzA5IDEuNDkyMzgsLTMuODMzMzQgMy4zMzMzMywtMy44MzMzNGMxLjg0MDk1LDAgMy4zMzMzMywxLjcxNjI1IDMuMzMzMzMsMy44MzMzNHoiIGZpbGw9IiMwMDAwMDAiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIi8+PC9nPjxwYXRoIGQ9Ik0yNjAuMzI5NDgsMjEzLjE2NDFjLTEuNjY0MSwyLjQ5NjE1IC00LjE2MDI1LDAuODMyMDUgLTQuMTYwMjUsMC44MzIwNWwtMC41MTc2NiwtMC40MDUzOGMtNS42ODY3MywtMi40MzkzNCAtOS45NjM0OCwtNC4wNDY4NyAtMTUuODA5OTMsLTEuMDc0MTVjMCwwIC0yLjY4MzI4LDEuMzQxNjQgLTQuMDI0OTIsLTEuMzQxNjRjLTEuMzQxNjQsLTIuNjgzMjggMS4zNDE2NCwtNC4wMjQ5MiAxLjM0MTY0LC00LjAyNDkyYzMuOTg3NDMsLTEuOTY2ODEgOC40MzExMiwtMy4xNTI2NCAxMi45NDQ4NCwtMi4yNTU0NWMyLjU1OTEzLDAuNTA4NjggNS41MDA5NSwyLjE0ODkxIDcuOTExODksMy4xODEzbDEuNDgyMzQsMC45Mjc5NWMwLDAgMi40OTYxNSwxLjY2NDEgMC44MzIwNSw0LjE2MDI1eiIgZmlsbD0iIzAwMDAwMCIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjAuNSIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDI0NywyMTUpIHNjYWxlKDEuMywxLjUpIHRyYW5zbGF0ZSgtMjQ3LC0yMTUpIj48cGF0aCBkPSJNMjY2LjE2NjY3LDI0Mi42NjY2N2MwLDE1LjM3MTkzIC04LjQzMTk3LDI3LjgzMzMzIC0xOC44MzMzMywyNy44MzMzM2MtMTAuNDAxMzYsMCAtMTguODMzMzMsLTEyLjQ2MTQxIC0xOC44MzMzMywtMjcuODMzMzNjMCwtMTUuMzcxOTMgOC40MzE5NywtMjcuODMzMzMgMTguODMzMzMsLTI3LjgzMzMzYzEwLjQwMTM2LDAgMTguODMzMzMsMTIuNDYxNDEgMTguODMzMzMsMjcuODMzMzN6IiBmaWxsPSIjMDI3ZDAwIiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMCIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyNDcsMjE1KSBzY2FsZSgxLjMsMS41KSB0cmFuc2xhdGUoLTI0NywtMjE1KSI+PHBhdGggZD0iTTI1Ni4xNjY2NywyNDIuMzMzMzNjMCwxNS4zNzE5MyAtMy45NTQ4MiwyNy44MzMzMyAtOC44MzMzMywyNy44MzMzM2MtNC44Nzg1MiwwIC04LjgzMzMzLC0xMi40NjE0MSAtOC44MzMzMywtMjcuODMzMzNjMCwtMTUuMzcxOTMgMy45NTQ4MiwtMjcuODMzMzMgOC44MzMzMywtMjcuODMzMzNjNC44Nzg1MiwwIDguODMzMzMsMTIuNDYxNDEgOC44MzMzMywyNy44MzMzM3oiIGZpbGw9IiNlMGUwZTAiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIi8+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDIzMSwyMjEpIHNjYWxlKDEuMzUsMS40KSB0cmFuc2xhdGUoLTIzNSwtMjIxKSI+PHBhdGggZD0iTTIzMS43MjQwMywyNDEuNDA3OTRjLTYuMDc5MTksMTIuMzk2NzcgLTEyLjc0OTI3LDIxLjU5MjEzIC0xNC44OTgwNCwyMC41Mzg0MWMtMi4xNDg3NywtMS4wNTM3MyAxLjAzNzQ2LC0xMS45NTc1MSA3LjExNjY0LC0yNC4zNTQyOGM2LjA3OTE5LC0xMi4zOTY3NyAxMi43NDkyNywtMjEuNTkyMTMgMTQuODk4MDQsLTIwLjUzODQxYzIuMTQ4NzcsMS4wNTM3MyAtMS4wMzc0NiwxMS45NTc1MSAtNy4xMTY2NCwyNC4zNTQyOHoiIGZpbGw9IiMwMjdkMDAiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIi8+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDIzMSwyMjEpIHNjYWxlKDEuMzUsMS40KSB0cmFuc2xhdGUoLTIzNSwtMjIxKSI+PHBhdGggZD0iTTIyMS4yNDE0OSwyNTguNDU4MjVjLTEuODIxNzIsMi40NTI3NiAtNC40MTQsMy44NDQxOSAtNS43OTAwMiwzLjEwNzg2Yy0xLjM3NjAxLC0wLjczNjMzIC0xLjAxNDcsLTMuMzIxNiAwLjgwNzAzLC01Ljc3NDM2YzEuODIxNzIsLTIuNDUyNzYgNC40MTQsLTMuODQ0MTkgNS43OTAwMiwtMy4xMDc4NmMxLjM3NjAxLDAuNzM2MzMgMS4wMTQ3LDMuMzIxNiAtMC44MDcwMyw1Ljc3NDM2eiIgZmlsbD0iI2ZmYWE4OCIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjU4LDIxOSkgc2NhbGUoMS4zNSwxLjM1KSB0cmFuc2xhdGUoLTI1NSwtMjE5KSI+PHBhdGggZD0iTTI1NC4xNjA0NSwyMTkuMzg5MzRjLTEuMTc5OTQsLTIuMDgyMTQgNy42MDE0NCwtOS4yODg1MSAxOS42MTM3NywtMTYuMDk1ODljMTIuMDEyMzMsLTYuODA3MzcgMjIuNzA2NzksLTEwLjYzNzk0IDIzLjg4NjczLC04LjU1NThjMS4xNzk5NCwyLjA4MjE0IC03LjYwMTQ0LDkuMjg4NTIgLTE5LjYxMzc3LDE2LjA5NTg5Yy0xMi4wMTIzMyw2LjgwNzM3IC0yMi43MDY3OSwxMC42Mzc5NCAtMjMuODg2NzMsOC41NTU4eiIgZGF0YS1wYXBlci1kYXRhPSJ7JnF1b3Q7aW5kZXgmcXVvdDs6bnVsbH0iIGZpbGw9IiMwMjdkMDAiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIi8+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDI1OCwyMTkpIHNjYWxlKDEuMzUsMS4zNSkgdHJhbnNsYXRlKC0yNTUsLTIxOSkiPjxwYXRoIGQ9Ik0yODguNzI2MywyMDAuNTAzMDRjLTAuODE3MDUsLTEuMzI5NjcgMC40MTczOCwtNC4wMDAyOSAyLjc1NzE4LC01Ljk2NDk4YzIuMzM5OCwtMS45NjQ3IDQuODk4OTMsLTIuNDc5NDkgNS43MTU5OCwtMS4xNDk4MWMwLjgxNzA1LDEuMzI5NjcgLTAuNDE3MzgsNC4wMDAyOSAtMi43NTcxOCw1Ljk2NDk4Yy0yLjMzOTgsMS45NjQ3IC00Ljg5ODkzLDIuNDc5NDkgLTUuNzE1OTgsMS4xNDk4MXoiIGRhdGEtcGFwZXItZGF0YT0ieyZxdW90O2luZGV4JnF1b3Q7Om51bGx9IiBmaWxsPSIjZmZhYTg4IiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMCIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNywtNykiPjxwYXRoIGQ9Ik0yOTMuNDMzMDMsMjAwLjI5MTcydi02LjI1aDM5djYuMjV6IiBmaWxsPSJ1cmwoI2NvbG9yLTEpIiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMCIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxNywtNykiPjxwYXRoIGQ9Ik0zMjguNjgzMDMsMTk5LjU0MTcybC0wLjUsLTUuNzVsMzksLTIyLjI1bC0yLDUzLjV6IiBmaWxsPSJ1cmwoI2NvbG9yLTIpIiBzdHJva2U9Im5vbmUiIHN0cm9rZS13aWR0aD0iMCIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgyNDAsMjkzKSBzY2FsZSgxLjE1LDIuMikgdHJhbnNsYXRlKC0yNDEsLTI2NCkiPjxwYXRoIGQ9Ik0yNDUuNjgzMDMsMjg3LjI5MTcyYzAsMTIuODg2NjQgLTIuMzEzMiwyMy4zMzMzMyAtNS4xNjY2NywyMy4zMzMzM2MtMi44NTM0NywwIC01LjE2NjY3LC0xMC40NDY2OSAtNS4xNjY2NywtMjMuMzMzMzNjMCwtMTIuODg2NjQgMi4zMTMyLC0yMy4zMzMzMyA1LjE2NjY3LC0yMy4zMzMzM2MyLjg1MzQ3LDAgNS4xNjY2NywxMC40NDY2OSA1LjE2NjY3LDIzLjMzMzMzeiIgZmlsbD0iIzAwMDAwMCIgc3Ryb2tlPSJub25lIiBzdHJva2Utd2lkdGg9IjAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjU1LDI5Nikgc2NhbGUoMS4xNSwyLjE1KSB0cmFuc2xhdGUoLTI1NCwtMjY3KSI+PHBhdGggZD0iTTI2MC4wMTYzNiwyOTAuMjkxNzJjMCwxMy4wNzA3NCAtMi45MTAxNSwyMy42NjY2NyAtNi41LDIzLjY2NjY3Yy0zLjU4OTg1LDAgLTYuNSwtMTAuNTk1OTMgLTYuNSwtMjMuNjY2NjdjMCwtMTMuMDcwNzQgMi45MTAxNSwtMjMuNjY2NjcgNi41LC0yMy42NjY2N2MzLjU4OTg1LDAgNi41LDEwLjU5NTkzIDYuNSwyMy42NjY2N3oiIGZpbGw9IiMwMDAwMDAiIHN0cm9rZT0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIwIi8+PC9nPjwvZz48L2c+PC9zdmc+"};
+"use strict";
+const $=id=>document.getElementById(id);
+const view=$('view'),vx=view.getContext('2d');
+const TAU=Math.PI*2,N=19,FOV=1.15;
+const DIFF=[{marks:[4,6],speed:.95,chase:1.6,see:6,lives:5},{marks:[5,8],speed:1.15,chase:1.95,see:7.5,lives:3},{marks:[7,10],speed:1.3,chase:2.25,see:9,lives:3}];
+let diff=1,W=480,H=270,state='title';
+let grid,seen,P,M,fuses,lift,marks,caught,keys={},zbuf=[],last=0,msgT=0,stepT=0,beatT=0,lit=0,guess=0,posters;
+const lewis=new Image();lewis.src=ART.lewis;
+const monsterCv=document.createElement('canvas');monsterCv.width=600;monsterCv.height=760;
+
+/* ---------- his face: a round toothy mouth, one red mark on one tooth for each person ---------- */
+const TEETH=14;let markedTeeth=[];
+function shuffled(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function drawFace(c,x,y,r){
+  c.save();c.translate(x,y);
+  c.fillStyle='#343b57';c.strokeStyle='#8a93b8';c.lineWidth=r*.035;
+  c.beginPath();c.ellipse(0,0,r*1.17,r*1.17,0,0,TAU);c.fill();c.stroke();
+  const mouth=()=>{c.beginPath();c.ellipse(0,0,r,r,0,0,TAU)};
+  c.fillStyle='#000';mouth();c.fill();
+  c.save();mouth();c.clip();
+  for(let i=0;i<TEETH;i++){ // 7 teeth on top, 7 underneath
+    const top=i<7,k=i%7,w=r*.265,tx=(k-3)*r*.277,u=tx/r,edge=r*Math.sqrt(1-u*u);
+    const base=(top?-edge:edge),dir=top?1:-1,len=Math.max(r*.3,edge*.56);
+    c.fillStyle='#f4efdc';c.beginPath();c.moveTo(tx-w/2,base-dir*r*.2);c.lineTo(tx+w/2,base-dir*r*.2);c.lineTo(tx+w/2,base+dir*len*.55);c.lineTo(tx,base+dir*len);c.lineTo(tx-w/2,base+dir*len*.55);c.fill();
+    if(markedTeeth.includes(i)){c.strokeStyle='#ff0000';c.lineWidth=r*.06;c.lineCap=c.lineJoin='round';
+      const m=base+dir*len*.42;c.beginPath();c.moveTo(tx-w*.3,m-dir*r*.07);c.lineTo(tx+w*.28,m-dir*r*.02);c.lineTo(tx-w*.28,m+dir*r*.04);c.lineTo(tx+w*.3,m+dir*r*.09);c.stroke()}
+  }
+  // his eyes are inside his mouth, in the dark between the teeth
+  c.fillStyle='#ff2020';for(const s of[-1,1]){c.beginPath();c.arc(s*r*.131,0,r*.065,0,TAU);c.fill()}
+  c.restore();
+  c.strokeStyle='#8a93b8';c.lineWidth=r*.05;mouth();c.stroke();
+  c.restore();
+}
+function drawBody(c){ // a tall, shaggy, hunched thing with three-clawed hands
+  c.lineCap=c.lineJoin='round';
+  const limb=(w,pts)=>{for(const[col,lw]of[['#8a93b8',w+7],['#272d45',w]]){c.strokeStyle=col;c.lineWidth=lw;c.beginPath();c.moveTo(...pts[0]);for(const p of pts.slice(1))c.lineTo(...p);c.stroke()}};
+  for(const s of[-1,1]){const X=v=>300+s*v;
+    limb(34,[[X(55),500],[X(105),600],[X(65),725],[X(115),742]]);      // bent legs
+    limb(30,[[X(100),270],[X(235),400],[X(205),590]]);                 // long arms
+    for(const[px,py]of[[X(160),665],[X(208),692],[X(258),655]])limb(9,[[X(205),590],[X((px-300)*s*.5+102),627],[px,py]]);
+  }
+  c.fillStyle='#272d45';c.strokeStyle='#8a93b8';c.lineWidth=4;c.beginPath();c.moveTo(195,215);
+  c.quadraticCurveTo(300,150,405,215);
+  for(const p of[[450,285],[405,300],[438,385],[388,385],[405,470],[362,455],[372,545],[322,505],[300,565],[278,505],[228,545],[238,455],[195,470],[212,385],[162,385],[195,300],[150,285]])c.lineTo(...p);
+  c.closePath();c.fill();c.stroke();
+}
+function makeMonster(){
+  const c=monsterCv.getContext('2d');c.clearRect(0,0,600,760);
+  drawBody(c);drawFace(c,300,150,115);
+}
+function setMarks(n){
+  marks=Math.min(n,TEETH);
+  while(markedTeeth.length<marks){const free=[...Array(TEETH).keys()].filter(i=>!markedTeeth.includes(i));markedTeeth.push(shuffled(free)[0])}
+  makeMonster();
+}
+
+/* ---------- map ---------- */
+const open=(x,y)=>x>=0&&y>=0&&x<N&&y<N&&grid[y][x]===0;
+function makeMap(){
+  grid=[...Array(N)].map(()=>Array(N).fill(1));
+  const st=[[1,1]];grid[1][1]=0;
+  while(st.length){
+    const[x,y]=st[st.length-1];
+    const n=shuffled([[2,0],[-2,0],[0,2],[0,-2]]).find(([dx,dy])=>x+dx>0&&y+dy>0&&x+dx<N-1&&y+dy<N-1&&grid[y+dy][x+dx]);
+    if(!n){st.pop();continue}
+    grid[y+n[1]/2][x+n[0]/2]=0;grid[y+n[1]][x+n[0]]=0;st.push([x+n[0],y+n[1]]);
+  }
+  let knock=34; // extra gaps make loops, so there is always a way round him
+  while(knock){const x=1+(Math.random()*(N-2)|0),y=1+(Math.random()*(N-2)|0);
+    if(grid[y][x]&&(x+y)%2){grid[y][x]=0;knock--}}
+}
+function dist(from){ // steps from a cell to everywhere
+  const d=[...Array(N)].map(()=>Array(N).fill(-1)),q=[from];d[from[1]][from[0]]=0;
+  for(let h=0;h<q.length;h++){const[x,y]=q[h];for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]])
+    if(open(x+dx,y+dy)&&d[y+dy][x+dx]<0){d[y+dy][x+dx]=d[y][x]+1;q.push([x+dx,y+dy])}}
+  return d;
+}
+function cells(){const a=[];for(let y=1;y<N-1;y+=2)for(let x=1;x<N-1;x+=2)a.push([x,y]);return a}
+function sees(ax,ay,bx,by){const d=Math.hypot(bx-ax,by-ay),n=Math.ceil(d*8);
+  for(let i=1;i<n;i++)if(!open(Math.floor(ax+(bx-ax)*i/n),Math.floor(ay+(by-ay)*i/n)))return false;return true}
+
+/* ---------- start ---------- */
+function placeApart(){
+  P={x:1.5,y:1.5,a:open(2,1)?0:Math.PI/2,torch:true};
+  const d=dist([1,1]),far=shuffled(cells().filter(([x,y])=>d[y][x]>14));
+  const[x,y]=far[0]||[N-2,N-2];
+  M={x:x+.5,y:y+.5,target:null,mode:'wander',lit:0,wait:4,memory:0};
+}
+function start(){
+  audio();makeMap();seen=[...Array(N)].map(()=>Array(N).fill(false));
+  const D=DIFF[diff];markedTeeth=[];setMarks(D.marks[0]+(Math.random()*(D.marks[1]-D.marks[0]+1)|0));
+  placeApart();caught=0;
+  const d=dist([1,1]),c=cells().sort((a,b)=>d[b[1]][b[0]]-d[a[1]][a[0]]);
+  lift={x:c[0][0]+.5,y:c[0][1]+.5};
+  const rest=shuffled(c.slice(1).filter(([x,y])=>d[y][x]>6));
+  fuses=[];for(const[x,y]of rest){if(fuses.every(f=>Math.hypot(f.x-x,f.y-y)>5))fuses.push({x:x+.5,y:y+.5,got:false});if(fuses.length===4)break}
+  for(const[x,y]of rest){if(fuses.length===4)break;if(!fuses.some(f=>f.x===x+.5&&f.y===y+.5))fuses.push({x:x+.5,y:y+.5,got:false})}
+  for(const s of document.querySelectorAll('.screen'))s.classList.remove('on');
+  $('hud').style.display='block';state='play';say('Find 4 fuses. Listen for his footsteps...',4);
+}
+function say(t,s=2.5){$('msg').textContent=t;msgT=s}
+
+/* ---------- sound ---------- */
+let ac;
+function audio(){ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();
+  if(!audio.hum){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=48;g.gain.value=.05;o.connect(g).connect(ac.destination);o.start();audio.hum=o}}
+function tone(f,d,v,type='sine',to){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;
+  o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);
+  g.gain.setValueAtTime(Math.max(v,.0001),t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
+
+/* ---------- him ---------- */
+function moveMonster(dt){
+  const D=DIFF[diff],dx=P.x-M.x,dy=P.y-M.y,d=Math.hypot(dx,dy);
+  const see=sees(M.x,M.y,P.x,P.y)&&d<(P.torch?D.see:2.2);
+  // is the beam on him?
+  let ang=Math.atan2(M.y-P.y,M.x-P.x)-P.a;ang=Math.atan2(Math.sin(ang),Math.cos(ang));
+  const beam=P.torch&&Math.abs(ang)<.3&&d<7.5&&sees(P.x,P.y,M.x,M.y);
+  M.lit=beam?M.lit+dt:Math.max(0,M.lit-dt*.6);lit=beam?d:0;
+  if(M.wait>0){M.wait-=dt;return}
+  if(see){if(M.mode!=='chase'){tone(520,.7,.18,'sawtooth',90);say('He has seen you! RUN!')}M.mode='chase';M.memory=3.5}
+  else if(M.mode==='chase'&&(M.memory-=dt)<=0){M.mode='wander';M.target=null}
+  let speed=M.mode==='chase'?D.chase:D.speed;
+  if(beam){ // he freezes in the light for a moment, then he gets cross
+    if(M.lit<2.6)speed=0;else{speed=D.chase;M.mode='chase';M.memory=3}
+  }
+  const cx=Math.floor(M.x),cy=Math.floor(M.y);
+  if(M.mode==='chase'&&d<1.2&&sees(M.x,M.y,P.x,P.y)){M.x+=dx/d*speed*dt;M.y+=dy/d*speed*dt}
+  else{
+    if(!M.next||Math.hypot(M.next[0]-M.x,M.next[1]-M.y)<.06){
+      let goal=M.mode==='chase'?[Math.floor(P.x),Math.floor(P.y)]:M.target;
+      if(!goal||(goal[0]===cx&&goal[1]===cy)){
+        const near=dist([Math.floor(P.x),Math.floor(P.y)]); // drifts round near Lewis so he keeps turning up
+        M.target=goal=shuffled(cells().filter(([x,y])=>near[y][x]<10))[0];
+      }
+      const g=dist(goal);let best=[cx,cy];
+      for(const[ax,ay]of[[1,0],[-1,0],[0,1],[0,-1]])if(open(cx+ax,cy+ay)&&g[cy+ay][cx+ax]>=0&&g[cy+ay][cx+ax]<g[best[1]][best[0]])best=[cx+ax,cy+ay];
+      M.next=[best[0]+.5,best[1]+.5];
+    }
+    const nx=M.next[0]-M.x,ny=M.next[1]-M.y,l=Math.hypot(nx,ny),s=Math.min(l,speed*dt);
+    if(l>0){M.x+=nx/l*s;M.y+=ny/l*s}
+  }
+  stepT-=dt;if(stepT<=0&&speed){stepT=M.mode==='chase'?.32:.6;tone(75,.16,Math.min(.5,.9/(1+d*d*.22)),'triangle',35)}
+  beatT-=dt;if(beatT<=0&&d<7){beatT=.3+d*.12;tone(55,.12,.35*(1-d/8))}
+  if(Math.hypot(P.x-M.x,P.y-M.y)<.55)gotYou();
+}
+function gotYou(){
+  state='scare';caught++;keys={};
+  const c=$('scare');c.width=innerWidth;c.height=innerHeight;c.style.display='block';const g=c.getContext('2d');
+  const before=marks,t0=performance.now(),D=DIFF[diff];
+  tone(900,1.1,.35,'sawtooth',60);tone(140,1.1,.35,'square',40);
+  let added=false;
+  (function f(t){
+    const s=(t-t0)/1000;g.fillStyle='#000';g.fillRect(0,0,c.width,c.height);
+    const r=Math.min(c.width,c.height)*(.18+Math.min(s,.25)*.6),sh=s<1?14:0;
+    if(s>1.5&&!added){added=true;setMarks(before+1);tone(200,.5,.2,'square',80)}
+    drawFace(g,c.width/2+(Math.random()-.5)*sh,c.height/2+(Math.random()-.5)*sh,r);
+    if(s>1.5){g.fillStyle='#fff';g.font='bold 22px Trebuchet MS';g.textAlign='center';g.fillText('A new mark. Count again...',c.width/2,c.height-30)}
+    if(s<3.6)requestAnimationFrame(f);
+    else{c.style.display='none';
+      if(caught>=D.lives)finish(false);
+      else{placeApart();state='play';last=performance.now();say(`He got you. ${D.lives-caught} ${D.lives-caught===1?'try':'tries'} left.`,4)}}
+  })(t0);
+}
+function finish(win){
+  state='end';$('hud').style.display='none';
+  $('endh').textContent=win?'THE LIFT GOES UP':'THE DARK GOT LEWIS';
+  $('endp').textContent=win?`${marks} was right. Lewis rides up into the morning. Now he knows how many, and he is going to tell everyone to stay out.`:`By the end he had ${marks} red marks on his teeth. Try again, and keep that torch ready.`;
+  const a=$('endart');a.innerHTML='';
+  const el=win?lewis.cloneNode():monsterCv;el.style.height='100%';a.appendChild(el);
+  $('end').classList.add('on');
+}
+
+/* ---------- update ---------- */
+function move(dt){
+  let f=0,s=0,t=0;
+  if(keys.KeyW||keys.ArrowUp)f++;if(keys.KeyS||keys.ArrowDown)f--;
+  if(keys.KeyA)s--;if(keys.KeyD)s++;if(keys.ArrowLeft)t--;if(keys.ArrowRight)t++;
+  f-=stick.y;s+=stick.x;P.a+=t*2.4*dt;
+  const l=Math.max(1,Math.hypot(f,s)),sp=2.3*dt/l,c=Math.cos(P.a),n=Math.sin(P.a);
+  const mx=(c*f-n*s)*sp,my=(n*f+c*s)*sp,R=.22;
+  const free=(x,y)=>[[-R,-R],[R,-R],[-R,R],[R,R]].every(([a,b])=>open(Math.floor(x+a),Math.floor(y+b)));
+  if(free(P.x+mx,P.y))P.x+=mx;if(free(P.x,P.y+my))P.y+=my;
+  const cx=Math.floor(P.x),cy=Math.floor(P.y);
+  for(let y=-1;y<2;y++)for(let x=-1;x<2;x++)if(seen[cy+y])seen[cy+y][cx+x]=true;
+  for(const u of fuses)if(!u.got&&Math.hypot(u.x-P.x,u.y-P.y)<.6){u.got=true;tone(440,.4,.25,'square',880);
+    const k=fuses.filter(v=>v.got).length;say(k<4?`Fuse ${k} of 4!`:'All 4 fuses! Get to the lift (green on your map). Know your number!',4)}
+  const dl=Math.hypot(lift.x-P.x,lift.y-P.y);
+  if(dl>1.2)lift.left=true;
+  if(dl<.7&&lift.left!==false){
+    lift.left=false;
+    if(fuses.every(u=>u.got)){state='keypad';keys={};stick.x=stick.y=0;guess=0;$('num').textContent=0;$('keypad').classList.add('on')}
+    else say('The lift has no power. Find all 4 fuses.');
+  }
+}
+
+/* ---------- drawing ---------- */
+function resize(){const a=innerWidth/innerHeight;H=300;W=Math.round(Math.max(170,Math.min(640,H*a)));view.width=W;view.height=H}
+addEventListener('resize',resize);resize();
+function render(now){
+  const flick=1-(M&&Math.hypot(M.x-P.x,M.y-P.y)<3&&Math.random()<.12?.35:0);
+  const plane=Math.tan(FOV/2)*Math.max(.7,Math.min(1.15,W/H/1.6)),proj=(W/2)/plane;
+  const bright=(d,sx)=>{if(!P.torch)return Math.max(0,.16-d*.035);
+    const e=Math.abs(sx-W/2)/(W/2),spot=Math.max(.12,1-e*e*1.1);return Math.max(.03,spot*flick*(1.15-d/8.5))};
+  const g=vx.createLinearGradient(0,0,0,H),k=P.torch?1:.3;
+  g.addColorStop(0,`rgb(${18*k},${16*k},${22*k})`);g.addColorStop(.5,'#000');g.addColorStop(1,`rgb(${52*k},${40*k},${34*k})`);
+  vx.fillStyle=g;vx.fillRect(0,0,W,H);
+  const dx=Math.cos(P.a),dy=Math.sin(P.a);
+  for(let x=0;x<W;x+=2){
+    const cam=(x/W*2-1)*plane,rx=dx-dy*cam,ry=dy+dx*cam;
+    let mx=Math.floor(P.x),my=Math.floor(P.y),sx=rx<0?-1:1,sy=ry<0?-1:1;
+    const ddx=Math.abs(1/rx),ddy=Math.abs(1/ry);
+    let tx=(rx<0?P.x-mx:mx+1-P.x)*ddx,ty=(ry<0?P.y-my:my+1-P.y)*ddy,side=0;
+    for(;;){if(tx<ty){tx+=ddx;mx+=sx;side=0}else{ty+=ddy;my+=sy;side=1}if(!open(mx,my))break}
+    const d=Math.max(.05,side?ty-ddy:tx-ddx);zbuf[x]=zbuf[x+1]=d;
+    let u=side?P.x+rx*d:P.y+ry*d;u-=Math.floor(u);
+    const h=proj/d,top=H/2-h/2,b=bright(d,x)*(side?.75:1);
+    const paint=(r,gg,bl,v0,v1)=>{vx.fillStyle=`rgb(${r*b|0},${gg*b|0},${bl*b|0})`;vx.fillRect(x,top+h*v0,2,h*(v1-v0)+1)};
+    // tiled station wall with a red stripe and MISSING posters
+    paint(150,160,150,0,1);
+    if((u*4)%1<.05)paint(80,86,82,0,1);
+    for(let v=.125;v<1;v+=.125)paint(80,86,82,v,v+.008);
+    paint(130,20,20,.6,.68);
+    if((mx*7+my*13)%5===0&&u>.3&&u<.7){paint(225,210,170,.2,.56);
+      if(u>.34&&u<.66)paint(40,30,25,.23,.27);                      // heading
+      const e=Math.abs(u-.5);if(e<.09)paint(90,70,60,.3+e,.46);     // a face
+      if(u>.36&&u<.64){paint(90,70,60,.49,.5);paint(90,70,60,.52,.53)}}
+  }
+  // lift, fuses and him, far to near
+  const things=fuses.filter(f=>!f.got).map(f=>({...f,kind:'fuse'}));
+  things.push({...lift,kind:'lift'},{x:M.x,y:M.y,kind:'him'});
+  for(const t of things){const ax=t.x-P.x,ay=t.y-P.y;t.d=ax*dx+ay*dy;t.s=-ax*dy+ay*dx}
+  let eyes=null;
+  for(const t of things.sort((a,b)=>b.d-a.d)){
+    if(t.d<.15)continue;
+    const cxp=W/2+(t.s/t.d)*proj,full=proj/t.d,floor=H/2+full/2;
+    let img,w,h,y;
+    if(t.kind==='him'){h=full*.95;w=h*600/760;y=floor-h;img=monsterCv}
+    else if(t.kind==='fuse'){h=full*.22;w=h*.6;y=floor-h-full*.12+Math.sin(now/300)*full*.03;img=fuseCv}
+    else{h=full*.9;w=full*.6;y=floor-h;img=liftCv}
+    const left=cxp-w/2,b=Math.min(1,bright(t.d,cxp)*(t.kind==='him'?1.25:1)+(t.kind==='fuse'?.45:t.kind==='lift'?.25:0));
+    for(let x=Math.max(0,left|0);x<Math.min(W,left+w);x+=2){
+      if(zbuf[x]<t.d)continue;
+      vx.globalAlpha=Math.min(1,.15+b);
+      vx.drawImage(img,(x-left)/w*img.width,0,Math.max(1,2/w*img.width),img.height,x,y,2,h);
+    }
+    vx.globalAlpha=1;
+    if(t.kind==='him')eyes={cxp,y,w,h,d:t.d};
+  }
+  // his little red eyes show even in the dark
+  if(eyes&&eyes.d<9)for(const s of[-1,1]){const x=eyes.cxp+s*eyes.w*.025,y=eyes.y+eyes.h*.197;
+    if(zbuf[Math.round(x/2)*2]>eyes.d){vx.fillStyle='#ff1010';vx.beginPath();vx.arc(x,y,Math.max(1,eyes.w*.012),0,TAU);vx.fill()}}
+  drawTorch(now);
+}
+const fuseCv=document.createElement('canvas');fuseCv.width=60;fuseCv.height=100;
+{const c=fuseCv.getContext('2d');c.fillStyle='#bbb';c.fillRect(12,0,36,20);c.fillRect(12,80,36,20);c.fillStyle='#ffd400';c.fillRect(6,20,48,60);c.fillStyle='#222';c.fillRect(26,30,8,40)}
+const liftCv=document.createElement('canvas');liftCv.width=120;liftCv.height=180;
+{const c=liftCv.getContext('2d');c.fillStyle='#0c5';c.fillRect(0,0,120,180);c.fillStyle='#667';c.fillRect(10,30,100,150);c.fillStyle='#223';c.fillRect(58,30,4,150);c.fillStyle='#fff';c.font='bold 24px sans-serif';c.textAlign='center';c.fillText('LIFT',60,24)}
+function drawTorch(now){ // Lewis's own hand (with fingers) holding the big torch
+  const bob=Math.sin(now/130)*(moving?3:0),c=vx;
+  const shape=(fill,pts)=>{c.fillStyle=fill;c.strokeStyle='#1b0d08';c.lineWidth=2;c.lineJoin='round';c.beginPath();pts();c.closePath();c.fill();c.stroke()};
+  const pill=(fill,x,y,w,h)=>shape(fill,()=>{const r=Math.min(w,h)/2;c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r)});
+  c.save();c.translate(W*.73,H-42+bob);c.rotate(.55);
+  // torch
+  const t=c.createLinearGradient(0,-14,0,14);t.addColorStop(0,'#aaa');t.addColorStop(1,'#333');
+  pill(t,-62,-13,100,26);
+  shape('#777',()=>{c.moveTo(-58,-13);c.lineTo(-86,-23);c.lineTo(-86,23);c.lineTo(-58,13)});
+  c.fillStyle=P.torch?'#fffbe0':'#222';c.fillRect(-92,-23,6,46);
+  // jacket sleeve with a white shirt cuff, coming up from the bottom corner
+  shape('#2f6b3a',()=>{c.moveTo(34,4);c.lineTo(130,22);c.lineTo(122,92);c.lineTo(14,34)});
+  shape('#e8e8e8',()=>{c.moveTo(26,0);c.lineTo(42,4);c.lineTo(24,40);c.lineTo(9,32)});
+  // palm, four fingers wrapped round the torch, then the thumb
+  shape('#e7a07c',()=>{c.moveTo(-30,8);c.quadraticCurveTo(0,2,28,0);c.lineTo(14,34);c.quadraticCurveTo(-8,34,-30,22)});
+  for(let i=0;i<4;i++)pill('#f0ac88',-33+i*13,-17+i*.8,13,36-i);
+  shape('#f0ac88',()=>{c.moveTo(24,0);c.quadraticCurveTo(10,-24,-14,-20);c.quadraticCurveTo(-22,-15,-13,-10);c.quadraticCurveTo(4,-12,10,6)});
+  c.restore();
+}
+function drawMap(){
+  const c=$('map').getContext('2d'),s=112/N;c.clearRect(0,0,112,112);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(seen[y][x]){c.fillStyle=grid[y][x]?'#777':'#222';c.fillRect(x*s,y*s,s+.5,s+.5)}
+  if(seen[lift.y|0][lift.x|0]||fuses.every(f=>f.got)){c.fillStyle='#0c5';c.fillRect((lift.x-.5)*s,(lift.y-.5)*s,s,s)}
+  c.save();c.translate(P.x*s,P.y*s);c.rotate(P.a);c.fillStyle='#ffdd55';c.beginPath();c.moveTo(6,0);c.lineTo(-4,-4);c.lineTo(-4,4);c.fill();c.restore();
+}
+function hud(){
+  $('top').innerHTML=`Fuses: ${fuses.filter(f=>f.got).length}/4<br>Tries: ${DIFF[diff].lives-caught}<br>Torch: ${P.torch?'on':'off'}`;
+  // close-up of his face while the beam is on him
+  const show=lit>0;$('face').style.display=$('facelabel').style.display=show?'block':'none';
+  if(show){const c=$('face').getContext('2d');c.clearRect(0,0,300,300);c.globalAlpha=Math.max(.55,1-lit/12);drawFace(c,150,150,118);c.globalAlpha=1}
+  drawMap();
+}
+let moving=false;
+function loop(now){
+  const dt=Math.min(.05,(now-last)/1000||0);last=now;
+  if(state==='play'){
+    const ox=P.x,oy=P.y;move(dt);moving=ox!==P.x||oy!==P.y;
+    if(state==='play')moveMonster(dt);
+    if(state==='play'){render(now);hud();if(msgT>0&&(msgT-=dt)<=0)$('msg').textContent=''}
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* ---------- controls ---------- */
+const stick={x:0,y:0,id:null,ox:0,oy:0};let look=null;
+function toggle(){if(state==='play'){P.torch=!P.torch;tone(P.torch?1200:700,.05,.15,'square')}}
+addEventListener('keydown',e=>{if(state!=='play')return;if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();keys[e.code]=true;if(!e.repeat&&(e.code==='KeyF'||e.code==='Space'))toggle()});
+addEventListener('keyup',e=>keys[e.code]=false);
+addEventListener('blur',()=>{keys={};stick.id=look=null;stick.x=stick.y=0;$('stick').style.display='none'});
+view.addEventListener('pointerdown',e=>{
+  view.setPointerCapture(e.pointerId);
+  if(e.pointerType==='touch'&&e.clientX<innerWidth/2){stick.id=e.pointerId;stick.ox=e.clientX;stick.oy=e.clientY;
+    Object.assign($('stick').style,{display:'block',left:e.clientX-52+'px',top:e.clientY-52+'px'})}
+  else look={id:e.pointerId,x:e.clientX};
+});
+view.addEventListener('pointermove',e=>{
+  if(e.pointerId===stick.id){const c=v=>Math.max(-1,Math.min(1,v/45));stick.x=c(e.clientX-stick.ox);stick.y=c(e.clientY-stick.oy);
+    $('stick').firstChild.style.transform=`translate(${stick.x*32}px,${stick.y*32}px)`}
+  else if(look&&e.pointerId===look.id&&state==='play'){P.a+=(e.clientX-look.x)*.008;look.x=e.clientX}
+});
+for(const ev of['pointerup','pointercancel'])view.addEventListener(ev,e=>{
+  if(e.pointerId===stick.id){stick.id=null;stick.x=stick.y=0;$('stick').style.display='none'}
+  if(look&&e.pointerId===look.id)look=null});
+$('torchbtn').addEventListener('pointerdown',e=>{e.preventDefault();toggle()});
+for(const b of $('diff').children)b.onclick=()=>{diff=+b.dataset.d;for(const o of $('diff').children)o.classList.toggle('sel',o===b)};
+$('start').onclick=e=>{e.target.blur();start()};
+$('again').onclick=()=>{$('end').classList.remove('on');$('title').classList.add('on');state='title'};
+$('plus').onclick=()=>$('num').textContent=guess=Math.min(20,guess+1);
+$('minus').onclick=()=>$('num').textContent=guess=Math.max(0,guess-1);
+function closePad(){$('keypad').classList.remove('on');state='play';last=performance.now()}
+$('back').onclick=closePad;
+$('enter').onclick=()=>{
+  if(guess===marks){$('keypad').classList.remove('on');tone(523,.6,.25,'square',1046);finish(true);return}
+  closePad();tone(300,1.2,.3,'sawtooth',150);say('WRONG NUMBER. The alarm is ringing. He is coming!',4);
+  M.mode='chase';M.memory=8;M.wait=1;M.next=null;
+};
+/* title pictures */
+lewis.onload=()=>{markedTeeth=[0,2,5,7,9,12];makeMonster();
+  $('cast').append(lewis,monsterCv)};
+
+</script>
+</body></html>

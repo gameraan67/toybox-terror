@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#05060f">
 <title>Ishaan's Gaming Den</title>
-<meta name="description" content="52 original games made by Ishaan, from spooky nights to street racing. Pick a game, turn the sound up, and good luck.">
+<meta name="description" content="54 original games made by Ishaan, from spooky nights to street racing. Pick a game, turn the sound up, and good luck.">
 <link rel="icon" href="toybox/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -143,7 +143,7 @@ footer small{display:block;margin-top:8px;font-size:13px}
       <span class="small">WELCOME TO</span>
       <h1>Ishaan's<br><span class="flick">G</span>aming D<span class="flick2">e</span>n</h1>
     </div>
-    <p class="tag"><b>52 original games</b>, all made by Ishaan. Lock the doors, sneak past the neighbors, survive till 6&nbsp;AM, or race through Sydney. Turn the sound up... if you dare.</p>
+    <p class="tag"><b>54 original games</b>, all made by Ishaan. Lock the doors, sneak past the neighbors, survive till 6&nbsp;AM, or race through Sydney. Turn the sound up... if you dare.</p>
     <div class="actions">
       <button class="btn" id="brave">🎲 Feeling brave? Random game</button>
       <a class="btn ghost" href="#games">See all games</a>
@@ -179,7 +179,7 @@ footer small{display:block;margin-top:8px;font-size:13px}
     <h3>Meet Jayden's family</h3>
     <p class="sub">Every game stars a different member of the same family. Tap someone to play their story.</p>
     <div class="fam" id="fam"></div>
-    <p class="tree"><b>Sid</b> (the dad, and the hero of the whole universe) and <b>Maya</b> (the mom) have six kids: <b>Martin</b>, <b>Ruby</b>, <b>Jayden</b>, <b>Cassidy</b>, <b>Milo</b> and <b>Arlo</b>. Grandparents <b>Gus</b> and <b>Gloria</b>, <b>Aunt Lila</b>, <b>Aunt Rosie</b> and <b>Uncle Rocco</b> and <b>Uncle Peter</b> have adventures too, along with cousins <b>Theo</b>, <b>Poppy</b>, <b>Tyler</b>, <b>Jasper</b>, <b>Arson</b>, <b>Lee</b>, <b>Zara</b>, <b>Selena</b> (Zara's big sister), <b>Kai</b> (Zara's brother), <b>Bex</b>, <b>Juno</b>, <b>Andy</b>, <b>Lucas</b>, <b>Hazel</b>, <b>Kit</b>, <b>Wes</b>, <b>Louie</b>, <b>Nell</b>, <b>Remi</b>, <b>Raine</b>, <b>Rory</b>, <b>Priya</b>, <b>Iris</b>, <b>Jay</b>, <b>Leo</b>, <b>Omar</b>, <b>Rafi</b>, <b>Nina</b>, <b>Dex</b>, <b>Max</b>, <b>Coco</b>, <b>Tessa</b> and <b>Harvey</b>. <b>Aunt Bea</b> and <b>Great-Aunt Dottie</b> join in as well.</p>
+    <p class="tree"><b>Sid</b> (the dad, and the hero of the whole universe) and <b>Maya</b> (the mom) have six kids: <b>Martin</b>, <b>Ruby</b>, <b>Jayden</b>, <b>Cassidy</b>, <b>Milo</b> and <b>Arlo</b>. Grandparents <b>Gus</b> and <b>Gloria</b>, <b>Aunt Lila</b>, <b>Aunt Rosie</b> and <b>Uncle Rocco</b> and <b>Uncle Peter</b> have adventures too, along with cousins <b>Theo</b>, <b>Poppy</b>, <b>Tyler</b>, <b>Jasper</b>, <b>Arson</b>, <b>Lee</b>, <b>Zara</b>, <b>Selena</b> (Zara's big sister), <b>Kai</b> (Zara's brother), <b>Bex</b>, <b>Juno</b>, <b>Andy</b>, <b>Lucas</b>, <b>Hazel</b>, <b>Kit</b>, <b>Wes</b>, <b>Louie</b>, <b>Nell</b>, <b>Remi</b>, <b>Raine</b>, <b>Rory</b>, <b>Priya</b>, <b>Iris</b>, <b>Jay</b>, <b>Leo</b>, <b>Omar</b>, <b>Rafi</b>, <b>Nina</b>, <b>Dex</b>, <b>Max</b>, <b>Coco</b>, <b>Tessa</b> <b>Harvey</b>, <b>Marla</b> and <b>Lewis</b>. <b>Aunt Bea</b> and <b>Great-Aunt Dottie</b> join in as well.</p>
   </section>
 
   <footer>
@@ -190,6 +190,8 @@ footer small{display:block;margin-top:8px;font-size:13px}
 
 <script>
 const GAMES = [
+  {s:"count-his-teeth", t:"Count His Teeth", who:"Lewis", b:"Take your big torch into the closed station and count the red marks on his teeth.", c:"roam", k:"Torch horror 3D", a:"#ff3b3b", sc:5},
+  {s:"squishworks", t:"Squishworks", who:"Marla", b:"Grab six squishy jars at midnight while Doomster the Hunter listens for you.", c:"sneak", k:"Sneak 3D", a:"#ff6fc4", sc:3},
   {s:"mr-drizzle", t:"Tap Tap, Mr. Drizzle", who:"Raine", b:"Somebody very tall and very wet keeps tapping at the windows. Lock up and don't let them in.", c:"night", k:"Home alone 3D", a:"#8cd8ff", sc:4},
   {s:"night-matron", t:"The Night Matron", who:"Aunt Bea", b:"Search Thornwick School for Tilly and hide before the Night Matron finds you.", c:"sneak", k:"Sneak 3D", a:"#c9b8ff", sc:5},
   {s:"stormdrop-isle", t:"Stormdrop Isle", who:"Rory", b:"Jump from the balloon and be the last one standing as the storm closes in.", c:"party", k:"Battle royale 3D", a:"#ffcc4d", sc:0},
@@ -285,7 +287,9 @@ const FAM = [
   ["coco", "Coco", "9 · Mr. Lollop", "mr-lollop"],
   ["tessa", "Tessa", "12 · Tee-Hee Pier", "tee-hee-pier"],
   ["dottie", "Great-Aunt Dottie", "3 Nights at Fred", "three-nights-at-fred"],
-  ["harvey", "Harvey", "11 · Cubblewood", "cubblewood"]
+  ["harvey", "Harvey", "11 · Cubblewood", "cubblewood"],
+  ["marla","Marla","15 · Squishworks","squishworks"],
+  ["lewis","Lewis","20 · Count His Teeth","count-his-teeth"]
 ];
 
 const grid = document.getElementById('grid');
