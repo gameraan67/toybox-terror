@@ -68,20 +68,20 @@ const DIFFS=['Easy','Normal','Hard'];
 /* ---------- songs ---------- */
 const SONGS=[
  {name:'Crumb Beat',foe:'DJ Toasty',bpm:96,root:48,scale:[0,2,4,7,9],prog:[0,5,7,5],rounds:6,density:.45,speed:1,seed:11,voice:'beep',bg:['#3b1d5e','#ff7a59'],
-  intro:[['DJ Toasty','Ding! I smell a boombox. My toast parties need that bass!'],['Remi','It was my grandpa\'s. You can\'t have it!'],['Jayden','Beat them in a sing-off, Remi. I\'ll cheer from up here!']],
+  intro:[['DJ Toasty','Ding! I smell a boombox. My toast parties need that bass!'],['Remi','It was my grandpa\'s. You can\'t have it!'],['Zara','Beat them in a sing-off, Remi. I\'ll cheer from up here!']],
   outro:[['DJ Toasty','You popped my circuits! Watch out for the owl at the opera house...']]},
  {name:'High Note Hoot',foe:'Madame Tremolo',bpm:108,root:50,scale:[0,2,3,5,7,8,10],prog:[0,8,3,10],rounds:6,density:.55,speed:1.1,seed:27,voice:'opera',bg:['#1f0f3a','#a4243b'],
   intro:[['Madame Tremolo','Hoo-hoo! That box would sound divine in MY theatre.'],['Remi','Then you\'ll have to out-sing me.'],['Madame Tremolo','Darling, I have been warming up since last Tuesday.']],
   outro:[['Madame Tremolo','Bravo... I suppose. Beware the man made of static.']]},
  {name:'Channel Zero',foe:'Sergeant Static',bpm:122,root:45,scale:[0,3,5,6,7,10],prog:[0,0,5,3],rounds:7,density:.65,speed:1.2,seed:43,voice:'static',bg:['#06251f','#1f8b73'],
-  intro:[['Sergeant Static','BZZT. ATTENTION. ALL MUSIC MUST GO ON MY CHANNEL.'],['Jayden','That TV has legs. Why does that TV have legs?!'],['Remi','Doesn\'t matter. Hit play!']],
+  intro:[['Sergeant Static','BZZT. ATTENTION. ALL MUSIC MUST GO ON MY CHANNEL.'],['Zara','That TV has legs. Why does that TV have legs?!'],['Remi','Doesn\'t matter. Hit play!']],
   outro:[['Sergeant Static','BZZT... SIGNAL LOST. THE FROG... KING... IS... NEXT...']]},
  {name:'Swamp Stomp',foe:'King Ribbet',bpm:134,root:43,scale:[0,3,5,7,10],prog:[0,3,5,7],rounds:7,density:.72,speed:1.3,seed:61,voice:'croak',bg:['#0d2b45','#5b8c2a'],
   intro:[['King Ribbet','RIBBIT! A royal boombox for a royal frog. Hand it over.'],['Remi','Say please.'],['King Ribbet','Kings do not say please. Kings STOMP.']],
   outro:[['King Ribbet','Fine... keep it. But someone has been listening. Someone very quiet.']]},
  {name:'The Last Sound',foe:'Maestro Hush',bpm:146,root:41,scale:[0,1,3,5,7,8,11],prog:[0,1,0,8],rounds:8,density:.8,speed:1.45,seed:89,voice:'ghost',bg:['#05030a','#3a0b4d'],
-  intro:[['Maestro Hush','Shhhhhh.'],['Jayden','Remi... my voice sounds tiny. Who IS that?'],['Maestro Hush','I collect sounds. Yours will look lovely in a jar.'],['Remi','Not today. Turn it ALL the way up!']],
-  outro:[['Maestro Hush','No! The jars are cracking! All that NOISE!'],['Remi','That\'s called music.'],['Jayden','You did it! Grandpa Gus is going to want a concert.']]}
+  intro:[['Maestro Hush','Shhhhhh.'],['Zara','Remi... my voice sounds tiny. Who IS that?'],['Maestro Hush','I collect sounds. Yours will look lovely in a jar.'],['Remi','Not today. Turn it ALL the way up!']],
+  outro:[['Maestro Hush','No! The jars are cracking! All that NOISE!'],['Remi','That\'s called music.'],['Zara','You did it! Grandpa Gus is going to want a concert.']]}
 ];
 
 /* ---------- saved choices ---------- */
@@ -492,6 +492,19 @@ function arrow(x,y,r,lane,fill,rim){
   path(.62);g.strokeStyle=rim||'#fff';g.lineWidth=r*.13;g.stroke();
   g.restore();
 }
+/* Zara sits on the boombox and cheers */
+function cheerleader(wave,happy){
+  const skin='#8d5a3b',hair='#2a1a14',top='#ff6fb5';
+  line([[-9,-106],[-28,-92],[-30,-70]],10,'#3d2a6b');line([[9,-106],[28,-92],[30,-70]],10,'#3d2a6b');
+  oval(-32,-66,11,7,'#fff');oval(32,-66,11,7,'#fff');
+  circle(-23,-196,13,hair);circle(23,-196,13,hair);
+  box(-18,-152,36,48,11,top);circle(0,-172,23,skin);oval(0,-189,25,13,hair);
+  line([[-24,-176],[-18,-196],[0,-202],[18,-196],[24,-176]],4,'#222');box(-30,-180,11,18,5,'#ffd23f');box(19,-180,11,18,5,'#ffd23f');
+  line([[-15,-140],[-38,-160-wave]],8,top);line([[15,-140],[38,-160+wave]],8,top);
+  circle(-38,-160-wave,6,skin);circle(38,-160+wave,6,skin);
+  eyes(-174,8,5,false);mouth(-161,happy,6);
+}
+
 /* head icon for the health bar */
 const HEAD={remi:-162,beep:-118,opera:-160,static:-114,croak:-148,ghost:-178};
 function icon(kind,x,y,sc,sad,flip){
@@ -526,17 +539,13 @@ function draw(){
   scene(song,t,floor);
   const sc=Math.min(1.25,W/600,H/560);
   const fx=W*(L.narrow?.22:.2),mx=W*(L.narrow?.78:.8),by=floor+8;
-  /* boombox with Jayden cheering */
+  /* boombox with a cheerleader sitting on top */
   const bs=sc*(L.narrow?.6:.95),bp=Math.max(0,1-((t/P.beat)%1+1)%1*2);
   g.save();g.translate(W/2,by-4);g.scale(bs,bs);
   box(-90,-86,180,86,14,'#2b2b3d');line([[-50,-86],[-50,-102],[50,-102],[50,-86]],8,'#555a70');
   for(const s of [-1,1]){circle(s*52,-42,32+bp*3,'#14141f');circle(s*52,-42,16+bp*5,'#ee4266')}
   box(-18,-70,36,20,4,'#9be7ff');
-  line([[-9,-106],[-28,-92],[-30,-70]],10,'#2b4c9b');line([[9,-106],[28,-92],[30,-70]],10,'#2b4c9b');
-  box(-18,-152,36,48,11,'#3bceac');circle(0,-172,23,'#e0a878');oval(0,-188,25,13,'#4a2a12');
-  const wave=Math.sin(t/P.beat*Math.PI)*14;
-  line([[-15,-140],[-38,-160-wave]],8,'#3bceac');line([[15,-140],[38,-160+wave]],8,'#3bceac');
-  eyes(-174,8,5,false);mouth(-161,P.combo>9,6);
+  cheerleader(Math.sin(t/P.beat*Math.PI)*14,P.combo>9);
   g.restore();
   character(P.S.voice,fx,by,sc,P.foe,t);
   character('remi',mx,by,sc,P.me,t);
