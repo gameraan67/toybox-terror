@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>One Kid Too Many</title>
+<meta name="claude:search" content="One Kid Too Many is a 3D sneaking and guessing game. Six kids explore a tall neighbor's house looking for five keys, but one of them is the neighbor in disguise. Play with computer players or make an online lobby for friends.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chewy&family=Nunito:wght@600;800&display=swap">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;background:#140d24;color:#fff4e0;font:600 16px/1.4 Nunito,system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+h1,h2{font-family:Chewy,"Arial Black",sans-serif;font-weight:400;line-height:1.05;color:#ffd23f}h1{font-size:clamp(44px,9vw,80px)}h2{font-size:32px}
+button{font:800 16px Nunito,system-ui,sans-serif;color:#24143a;background:#fff4e0;border:3px solid #24143a;border-radius:14px;min-height:46px;padding:7px 16px;cursor:pointer}button:disabled{opacity:.45;cursor:default}button.on{background:#ffd23f;box-shadow:0 0 0 3px #fff}button:focus-visible,input:focus-visible{outline:3px solid #5fd0ff}
+input[type=text]{font:600 17px Nunito,sans-serif;padding:10px;border-radius:12px;border:0;min-width:0;width:170px}
+.panel{position:fixed;inset:0;display:flex;overflow:auto;padding:14px}.box{margin:auto;width:min(620px,100%);display:grid;gap:12px;background:#2c1c48ee;border:4px solid #8a6fb0;border-radius:22px;padding:20px}
+#menu{align-items:flex-end}#menu .box{margin:0 auto}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.kid{display:grid;gap:2px;text-align:left;align-content:start;border-width:5px}.kid b{font-size:18px}.kid span{font-weight:600;font-size:13px}
+#top{position:fixed;left:8px;right:8px;top:8px;display:grid;gap:5px;justify-items:center;text-align:center;pointer-events:none}#top div{background:#24143acc;border-radius:10px;padding:3px 10px}#role{font-size:14px}
+#side{position:fixed;right:12px;bottom:16px;display:grid;gap:10px;justify-items:end}#tg{background:#ff5a6e;min-height:62px}#te{background:#ffd23f}
+#stick{position:fixed;left:18px;bottom:18px;width:120px;height:120px;border-radius:50%;background:#ffffff2a;border:2px solid #fff6;touch-action:none}#nub{position:absolute;left:36px;top:36px;width:44px;height:44px;border-radius:50%;background:#fff4e0}
+#corner{position:fixed;left:8px;bottom:150px;display:grid;gap:6px}#corner button{min-height:34px;font-size:13px;padding:2px 10px;opacity:.8}
+#scare{position:fixed;inset:0;background:#000;display:grid;place-items:center;z-index:9}#scare svg{height:92vh;max-width:100%;animation:pop .25s ease-out}@keyframes pop{from{transform:scale(.3)}}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .2s}
+</style></head><body>
+<canvas id="c" aria-label="Game view"></canvas><div id="flash"></div>
+<div id="hud" hidden><div id="top"><div id="info"></div><div id="role"></div><div id="toast" role="status"></div></div>
+<div id="side"><button id="te" hidden></button><button id="tg" hidden></button><button id="tq"></button></div><div id="stick"><div id="nub"></div></div><div id="corner"><button id="mute">Sound on</button><button id="quitb">Leave</button></div></div>
+<div id="menu" class="panel"><div class="box"><h1>One Kid Too Many</h1><p>Six kids sneak into Mr. Dupley’s house. Only five were invited.</p><div class="row"><button id="solob" class="on">Play with computer players</button><button id="onb">Online lobbies</button></div><p>Created by Ishaan</p></div></div>
+<div id="solo" class="panel" hidden><div class="box"><h2>Pick your kid</h2><div id="kids" class="grid"></div><div class="row"><button data-role="random">Surprise me</button><button data-role="kid">Be a real kid</button><button data-role="neighbor">Be Mr. Dupley</button></div><p>Move with WASD, arrows or the stick. Q is your trick, E rings the bell, F grabs. Mirrors show who someone really is.</p><div class="row"><button id="playb" class="on">Start</button><button data-back>Back</button></div></div></div>
+<div id="online" class="panel" hidden><div class="box"><h2>Lobbies</h2><label class="row">Your name <input type="text" id="nm" maxlength="12" value="Ishaan"></label><div class="row"><button id="hostb" class="on">Make a lobby</button><label class="row"><input type="checkbox" id="pub" checked> Show it in the list</label></div><h2>Open lobbies</h2><div id="lobbies" class="row"></div><div class="row"><input type="text" id="codein" maxlength="8" placeholder="Lobby code" aria-label="Lobby code"><button id="joinb">Join</button></div><p id="msg" role="status"></p><div class="row"><button data-back>Back</button></div></div></div>
+<div id="wait" class="panel" hidden><div class="box"><h2>Lobby <span id="code"></span></h2><p id="wmsg" role="status"></p><div id="wkids" class="grid"></div><div class="row"><button id="startb" class="on">Start the game</button><button data-back>Leave lobby</button></div></div></div>
+<div id="meet" class="panel" hidden><div class="box"><h2>House meeting · <span id="mtime"></span></h2><p id="mby"></p><div id="vote" class="grid"></div></div></div>
+<div id="end" class="panel" hidden><div class="box"><h2 id="etitle"></h2><p id="ewhy"></p><div class="row"><button id="againb" class="on"></button><button data-back>Main menu</button></div></div></div>
+<div id="scare" hidden></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+const matPlain = new T.MeshStandardMaterial({ vertexColors: true, roughness: .8 }), matGlow = new T.MeshBasicMaterial({ vertexColors: true });
+const SPH = new T.SphereGeometry(1, 18, 13), CYL = {}, _c = new T.Color();
+class Mesher {
+  constructor() { this.p = []; this.n = []; this.c = []; this.u = []; this.i = []; this.b = new T.Matrix4(); this.m = new T.Matrix4(); }
+  at(x, y, z, r = 0) { this.b.makeRotationY(r).setPosition(x, y, z); return this; }
+  add(geo, col, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0) {
+    _c.set(col); const m = this.m.compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(sx, sy, sz)).premultiply(this.b), N = new T.Matrix3().getNormalMatrix(m), v = new T.Vector3(), n = new T.Vector3(), P = geo.attributes.position, Q = geo.attributes.normal, o = this.p.length / 3;
+    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m); n.fromBufferAttribute(Q, i).applyMatrix3(N).normalize(); this.p.push(v.x, v.y, v.z); this.n.push(n.x, n.y, n.z); this.c.push(_c.r, _c.g, _c.b); const X = Math.abs(n.x), Y = Math.abs(n.y), Z = Math.abs(n.z); if (Y > X && Y > Z) this.u.push(v.x / 3, v.z / 3); else if (X > Z) this.u.push(v.z / 3, v.y / 3); else this.u.push(v.x / 3, v.y / 3); }
+    if (geo.index) for (const k of geo.index.array) this.i.push(o + k); else for (let i = 0; i < P.count; i++) this.i.push(o + i); return this;
+  }
+  box(w, h, d, x, y, z, col, r = .08, ry = 0, rx = 0, rz = 0) { const g = new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.01, h / 2.01, d / 2.01)); this.add(g, col, x, y, z, 1, 1, 1, rx, ry, rz); g.dispose(); return this; }
+  sph(a, b, c, x, y, z, col, rx, ry, rz) { return this.add(SPH, col, x, y, z, a, b, c, rx, ry, rz); }
+  cyl(rt, rb, h, x, y, z, col, rx, ry, rz, seg = 16) { const k = (rt / rb).toFixed(2) + '_' + seg; return this.add(CYL[k] || (CYL[k] = new T.CylinderGeometry(rt / rb, 1, 1, seg)), col, x, y, z, rb, h, rb, rx, ry, rz); }
+  tor(R, r, x, y, z, col, rx, ry, rz, arc = 6.2832) { const g = new T.TorusGeometry(R, r, 8, 24, arc); this.add(g, col, x, y, z, 1, 1, 1, rx, ry, rz); g.dispose(); return this; }
+  mesh(mat = matPlain, sh = true) { const g = new T.BufferGeometry(), f = (a, n) => new T.Float32BufferAttribute(a, n); g.setAttribute('position', f(this.p, 3)); g.setAttribute('normal', f(this.n, 3)); g.setAttribute('color', f(this.c, 3)); g.setAttribute('uv', f(this.u, 2)); g.setIndex(this.i); const m = new T.Mesh(g, mat); m.castShadow = m.receiveShadow = sh; return m; }
+}
+const solid = (parent, fn, mat, sh) => { const m = new Mesher(); fn(m); const k = m.mesh(mat, sh); parent.add(k); return k; };
+const joint = (parent, x, y, z) => { const g = new T.Group(); g.position.set(x, y, z); parent.add(g); return g; };
+
+// ---------- the Dupley house ----------
+const COLS = 30, ROWS = 22, TS = 2, grid = new Uint8Array(COLS * ROWS); // 0 floor, 1 wall, 2 furniture
+const cell = (x, z) => x < 0 || z < 0 || x >= COLS || z >= ROWS ? 1 : grid[z * COLS + x];
+const ROOMS = [['Kitchen', 1, 1, 9, 6, '#c9b48a'], ['Playroom', 1, 8, 9, 6, '#8fb6a0'], ['Bedroom', 1, 15, 9, 6, '#9f9ccc'], ['Hall', 11, 1, 8, 20, '#a9744f'], ['Library', 20, 1, 9, 6, '#8d6a5a'], ['Costume room', 20, 8, 9, 6, '#b47a96'], ['Bathroom', 20, 15, 9, 6, '#8cc0cc']];
+const roomAt = (x, z) => { for (const r of ROOMS) if (x >= r[1] && x < r[1] + r[3] && z >= r[2] && z < r[2] + r[4]) return r[0]; return 'a doorway'; };
+for (let x = 0; x < COLS; x++) { grid[x] = grid[(ROWS - 1) * COLS + x] = 1; }
+for (let z = 0; z < ROWS; z++) { grid[z * COLS] = grid[z * COLS + COLS - 1] = 1; for (const x of [10, 19]) if (![3, 4, 10, 11, 17, 18].includes(z)) grid[z * COLS + x] = 1; }
+for (const z of [7, 14]) for (let x = 1; x < COLS - 1; x++) if ((x < 10 || x > 19) && !(z === 7 ? [5, 6, 24, 25] : [3, 4, 26, 27]).includes(x)) grid[z * COLS + x] = 1;
+// x, z, width, depth, height, colour
+const FURN = [[1,1,3,1,1.3,'#e8ddc8'],[7,1,2,1,1.3,'#d8553c'],[4,3,3,2,.9,'#a3683c'],[1,8,2,1,1,'#e2a23c'],[4,10,2,2,.8,'#5f8ee0'],[8,13,2,1,1.1,'#d8553c'],[1,15,2,3,.8,'#7f6bd0'],[6,20,3,1,1.6,'#74412f'],[5,17,2,1,.6,'#c98654'],
+  [20,1,1,3,2,'#6a3f2c'],[28,1,1,4,2,'#6a3f2c'],[23,3,3,1,2,'#6a3f2c'],[21,8,3,1,1.8,'#7a2f46'],[27,11,2,2,1,'#c79244'],[23,11,2,1,1.4,'#2f7a66'],[26,19,3,2,.9,'#f5fbff'],[20,20,2,1,1.2,'#dbe6ee'],[11,6,1,3,1.2,'#74412f'],[18,12,1,3,1.2,'#74412f']];
+for (const [x, z, w, d] of FURN) for (let j = z; j < z + d; j++) for (let i = x; i < x + w; i++) grid[j * COLS + i] = 2;
+const KEYSPOTS = [[2,3],[8,5],[2,12],[8,9],[3,20],[8,16],[27,5],[22,2],[25,9],[21,12],[24,18],[27,16],[12,3],[17,17]];
+const KEYCOL = ['#ff4d5e', '#4da3ff', '#5fe07a', '#ffd23f', '#d07bff'];
+const MIRRORS = [[3,0],[25,0],[13,0],[2,7],[22,14]]; // tile x, wall row
+const BELL = [15, 11], CELLAR = [15, 0], SPAWN = [[12,18],[13,19],[14,18],[15,19],[16,18],[17,19]];
+// name, skin, hair, style, shirt, legs, trick, about, cooldown
+const KIDS = [
+  ['Hazel', '#8d5a3b', '#17100f', 'braids', '#ffcf1f', '#2f5a8c', 'Footprints', 'See everyone’s footprints. Huge ones mean trouble.', 20],
+  ['Luke', '#c98a5e', '#2b1c22', 'curly', '#e02f3f', '#3f66b8', 'Box', 'Hide under a box. Nobody can grab you.', 30],
+  ['Juno', '#f0c4a0', '#3a2a68', 'pony', '#7a5cd0', '#33304a', 'Flash', 'Camera flash. A faker close by shows his real self.', 60],
+  ['Andy', '#d9a47c', '#5a3a20', 'short', '#2fa86a', '#4a3a2c', 'Whistle', 'See where everyone is, even through walls.', 35],
+  ['Tyler', '#c98a5b', '#2a1a12', 'curly', '#ff8a2a', '#2c3560', 'Dash', 'Run twice as fast for a moment.', 12],
+  ['Poppy', '#e8b48c', '#d9572b', 'buns', '#e8669c', '#5a3a6a', 'Key sense', 'An arrow points to the nearest key.', 20]];
+function makeKid(i) {
+  const [, sk, hair, st, shirt, legs] = KIDS[i], g = new T.Group(), u = g.userData, b = u.body = joint(g, 0, 0, 0);
+  solid(b, m => { m.cyl(.26, .32, .55, 0, .82, 0, shirt); if (i === 0) m.cyl(.3, .44, .5, 0, .7, 0, shirt); if (i === 1) m.box(.62, .8, .05, 0, .65, -.3, '#e02f3f', .02); if (i === 2) m.box(.24, .18, .14, 0, .8, .32, '#222'); });
+  solid(b, m => { m.sph(.36, .35, .34, 0, 1.4, 0, sk); for (const e of [-1, 1]) m.sph(.085, .1, .05, e * .13, 1.43, .3, '#fff').sph(.042, .05, .03, e * .13, 1.42, .345, '#241a30'); m.tor(.09, .018, 0, 1.3, .31, '#7a2f35', 0, 0, 3.14, 3.14); m.sph(.39, .27, .38, 0, 1.6, -.05, hair);
+    if (st === 'braids') for (const e of [-1, 1]) for (let k = 0; k < 4; k++) m.sph(.12 - k * .012, .12, .12 - k * .012, e * (.36 + k * .02), 1.42 - k * .15, -.04, hair); if (st === 'braids') for (const e of [-1, 1]) m.sph(.09, .06, .09, e * .43, .86, -.04, '#ffcf1f'); if (st === 'pony') m.sph(.14, .36, .14, 0, 1.4, -.42, hair, .5);
+    if (st === 'curly') for (let k = 0; k < 9; k++) m.sph(.13, .15, .13, Math.sin(k * .7) * .3, 1.7 + (k % 3) * .04, Math.cos(k * .7) * .26 - .05, hair);
+    if (st === 'buns') for (const e of [-1, 1]) m.sph(.17, .17, .17, e * .33, 1.78, -.05, hair); });
+  u.arms = [-1, 1].map(e => { const a = joint(b, e * .33, 1.02, 0); solid(a, m => m.cyl(.09, .08, .24, 0, -.1, 0, shirt).sph(.085, .09, .085, 0, -.3, 0, sk)); return a; });
+  u.legs = [-1, 1].map(e => { const a = joint(b, e * .14, .55, 0); solid(a, m => m.cyl(.11, .1, .4, 0, -.2, 0, legs).box(.2, .14, .32, 0, -.47, .06, '#fff', .05)); return a; });
+  return g;
+}
+function makeDupley() { // the neighbor: a very tall old actor
+  const g = new T.Group(), u = g.userData, b = u.body = joint(g, 0, 0, 0), coat = '#6b2f8a', sk = '#f1e2d6';
+  solid(b, m => { m.cyl(.34, .66, 1.5, 0, 1.55, 0, coat); for (let k = 0; k < 4; k++) m.sph(.07, .07, .05, 0, 2 - k * .25, .42 + k * .05, '#ffd23f'); m.tor(.34, .1, 0, 2.3, 0, '#fff', 1.57);
+    m.sph(.38, .5, .36, 0, 2.8, 0, sk).cyl(.02, .1, .5, 0, 2.75, .52, '#e58c86', 1.57); for (const e of [-1, 1]) m.sph(.11, .14, .06, e * .16, 2.92, .31, '#fff').sph(.045, .06, .03, e * .16, 2.9, .37, '#b3122a').box(.24, .06, .06, e * .17, 3.1, .34, '#222', .02, 0, 0, e * .4).sph(.2, .25, .2, e * .4, 2.85, -.08, '#9aa3b8');
+    m.tor(.2, .035, 0, 2.55, .29, '#7a1030', 0, 0, 3.14, 3.14).cyl(.55, .55, .07, 0, 3.22, 0, '#241a30').cyl(.3, .34, .6, 0, 3.55, 0, '#241a30').cyl(.345, .345, .12, 0, 3.32, 0, '#2fb4a0'); });
+  u.arms = [-1, 1].map(e => { const a = joint(b, e * .45, 2.1, 0); solid(a, m => m.cyl(.11, .15, 1, 0, -.48, 0, coat).sph(.17, .2, .13, 0, -1.1, 0, '#fff')); return a; });
+  u.legs = [-1, 1].map(e => { const a = joint(b, e * .2, .9, 0); solid(a, m => m.cyl(.11, .1, .8, 0, -.4, 0, '#2c2438').box(.26, .14, .55, 0, -.83, .14, '#241a30', .06)); return a; });
+  return g;
+}
+function buildHouse(scene) {
+  const h = new T.Group(); scene.add(h);
+  solid(h, m => { for (const [, x, z, w, d, c] of ROOMS) m.box(w * TS, .2, d * TS, (x + w / 2 - .5) * TS, -.1, (z + d / 2 - .5) * TS, c, .02);
+    for (const x of [10, 19]) for (const z of [3, 10, 17]) m.box(TS, .2, TS * 2, x * TS, -.1, (z + .5) * TS, '#c9a06a', .02);
+    for (const [x, z] of [[5,7],[24,7],[3,14],[26,14]]) m.box(TS * 2, .2, TS, (x + .5) * TS, -.1, z * TS, '#c9a06a', .02);
+    for (let z = 0; z < ROWS; z++) for (let x = 0; x < COLS; x++) if (cell(x, z) === 1) { const low = z === ROWS - 1 ? .7 : 2.4; m.box(TS, low, TS, x * TS, low / 2, z * TS, '#4d3a63', .03).box(TS, .12, TS, x * TS, low + .06, z * TS, '#8a6fb0', .03); }
+    for (const [x, z, w, d, hh, c] of FURN) m.box(w * TS - .25, hh, d * TS - .25, (x + (w - 1) / 2) * TS, hh / 2, (z + (d - 1) / 2) * TS, c, .2).box(w * TS - .7, .14, d * TS - .7, (x + (w - 1) / 2) * TS, hh + .07, (z + (d - 1) / 2) * TS, '#f3e3bd', .05);
+    const bx = BELL[0] * TS, bz = BELL[1] * TS; m.cyl(.9, .9, .1, bx, .06, bz, '#e02f3f').cyl(.14, .18, 1.1, bx, .6, bz, '#8a5232').cyl(.18, .5, .6, bx, 1.4, bz, '#ffd23f').sph(.12, .12, .12, bx, 1.75, bz, '#ffd23f'); });
+}
+const $ = id => document.getElementById(id), touch = matchMedia('(pointer:coarse)').matches;
+const renderer = new T.WebGLRenderer({ canvas: $('c'), antialias: true }); renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
+const scene = new T.Scene(); scene.background = new T.Color('#140d24');
+const camera = new T.PerspectiveCamera(50, 1, .1, 200);
+scene.add(new T.HemisphereLight('#c9bfff', '#5a3a4a', 1.7)); const moon = new T.DirectionalLight('#ffe6c0', 1.3); moon.position.set(8, 20, 12); scene.add(moon);
+const lamp = new T.PointLight('#ffc070', 30, 16, 1.5); scene.add(lamp);
+buildHouse(scene);
+const size = () => { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }; addEventListener('resize', size); size();
+
+// ---------- sound and music, all made here ----------
+let AC, out, muted = false, mN = 0, mS = 0;
+function audio() { try { if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); out = AC.createGain(); out.connect(AC.destination); } AC.resume(); out.gain.value = muted ? 0 : .6; } catch {} }
+function tone(f, dur, type = 'triangle', v = .15, at = 0, to) { if (!AC) return; const t = AC.currentTime + at, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + .05); }
+const sfx = { key: () => [784, 988, 1319].forEach((f, i) => tone(f, .2, 'triangle', .15, i * .07)), lock: () => { tone(200, .15, 'square', .12); tone(600, .3, 'triangle', .15, .12); }, bell: () => [0, .18, .36].forEach(a => tone(1047, .9, 'sine', .25, a)), trick: () => tone(400, .3, 'sine', .18, 0, 1200), win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .4, 'triangle', .2, i * .13)), lose: () => [392, 330, 294, 196].forEach((f, i) => tone(f, .45, 'sawtooth', .1, i * .2)), scare: () => { for (let i = 0; i < 8; i++) tone(180 + i * 137, 1.3, 'sawtooth', .14, 0, 70 + i * 50); tone(55, 1.1, 'square', .3); } };
+const TUNE = [0, -1, 3, -1, 7, 6, -1, 3, 0, -1, 3, -1, 8, -1, 7, -1, 0, -1, 3, -1, 7, 12, -1, 10, 8, 7, 6, -1, 3, -1, -1, -1];
+function music() { if (!AC || AC.state !== 'running') return; const step = G && G.ph === 'play' ? .24 : .3; if (mN < AC.currentTime) mN = AC.currentTime; while (mN < AC.currentTime + .2) { const s = mS % 32, at = mN - AC.currentTime, n = TUNE[s], hz = k => 220 * 2 ** (k / 12); if (n >= 0) tone(hz(n + 12), .35, 'triangle', .07, at); if (s % 4 === 0) tone(hz([0, -4, -5, -7][s / 8 | 0] - 12), .5, 'sine', .16, at); if (s % 8 === 6) tone(hz(19), .08, 'sine', .04, at); mS++; mN += step; } }
+
+// ---------- state ----------
+const kids = KIDS.map((_, i) => makeKid(i)), dup = makeDupley(), boxes = []; scene.add(...kids, dup);
+for (const k of kids) { k.visible = false; k.scale.setScalar(1.05); } dup.visible = false;
+kids.forEach(() => { const b = new T.Mesh(new T.BoxGeometry(1.3, 1.6, 1.3), new T.MeshStandardMaterial({ color: '#c99560' })); b.visible = false; b.position.y = .8; scene.add(b); boxes.push(b); });
+const keyMesh = KEYCOL.map(c => { const g = new T.Group(); solid(g, m => m.tor(.28, .09, 0, .25, 0, c).box(.13, .65, .13, 0, -.25, 0, c, .03).box(.28, .12, .12, .12, -.45, 0, c, .03), matGlow, false); g.visible = false; scene.add(g); return g; });
+const door = new T.Group(); scene.add(door); solid(door, m => m.box(TS * 1.6, 2.6, .3, 0, 1.3, 0, '#2a1a14', .05).box(TS * 1.9, .25, .4, 0, 2.7, 0, '#c79244', .05)); door.position.set(CELLAR[0] * TS - 1, 0, TS * .6);
+const locks = KEYCOL.map((c, i) => { const m = new T.Mesh(new T.SphereGeometry(.2, 10, 8), new T.MeshBasicMaterial({ color: '#555' })); m.position.set(door.position.x - 1.1 + i * .55, 1.7, door.position.z + .2); scene.add(m); return m; });
+const mirrors = MIRRORS.map(([x, z]) => { const wx = x * TS, wz = z * TS + TS / 2; const g = new T.Group(); scene.add(g); solid(g, m => m.box(2.3, 2.5, .08, wx, 1.3, wz + .03, '#ffd23f', .03).box(2, 2.25, .06, wx, 1.3, wz + .08, '#a8dcf0', .02), matGlow, false);
+  const refl = [...KIDS.map((_, i) => makeKid(i)), makeDupley()]; refl.forEach((r, i) => { r.visible = false; r.position.set(wx, .2, wz + .22); r.scale.set(.75, i === 6 ? .65 : 1, .12); g.add(r); }); return { x, z, refl }; });
+const inMirror = p => mirrors.findIndex(m => Math.abs(p.x / TS - m.x) < 1.2 && p.z / TS > m.z + .4 && p.z / TS < m.z + 3);
+
+let G = null, me = 0, mode = 'solo', myKid = 0, wantRole = 'random', prints = [], seq = { q: 0, g: 0, c: 0, v: -9, vn: 0 };
+const local = { x: 0, z: 0, a: Math.PI, mv: 0, cd: 0, dash: 0, sense: 0, see: 0, track: 0, round: -1, wasOut: false, meetN: -1 };
+const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), at = t => ({ x: t[0] * TS, z: t[1] * TS });
+const free = (x, z, r = .55) => [[-r, -r], [r, -r], [-r, r], [r, r]].every(([a, b]) => !cell(Math.round((x + a) / TS), Math.round((z + b) / TS)));
+function clear(a, b) { const d = dist(a, b), n = Math.ceil(d / .7); for (let i = 1; i < n; i++) if (cell(Math.round((a.x + (b.x - a.x) * i / n) / TS), Math.round((a.z + (b.z - a.z) * i / n) / TS)) === 1) return false; return true; }
+const sees = (a, b) => dist(a, b) < 16 && clear(a, b);
+function step(p, dx, dz, sp, dt) { const l = Math.hypot(dx, dz); if (l < .05) { p.mv = 0; return; } const k = sp * dt / Math.max(1, l); if (free(p.x + dx * k, p.z)) p.x += dx * k; if (free(p.x, p.z + dz * k)) p.z += dz * k; p.a = Math.atan2(dx, dz); p.mv = 1; }
+function path(from, to) { const s = Math.round(from.z / TS) * COLS + Math.round(from.x / TS), t = Math.round(to.z / TS) * COLS + Math.round(to.x / TS), prev = new Int32Array(COLS * ROWS).fill(-1), q = [s]; prev[s] = s;
+  for (let i = 0; i < q.length && q[i] !== t; i++) { const c = q[i]; for (const n of [c + 1, c - 1, c + COLS, c - COLS]) if (prev[n] < 0 && (!grid[n] || n === t)) { prev[n] = c; q.push(n); } }
+  const r = []; if (prev[t] < 0) return r; for (let c = t; c !== s; c = prev[c]) r.push({ x: (c % COLS) * TS, z: (c / COLS | 0) * TS }); return r.reverse(); }
+const rand = a => a[Math.random() * a.length | 0];
+
+// ---------- the rules (run by the host, or by you when playing alone) ----------
+function newGame(humans, role) { // humans: [{slot, id, name}]
+  const spots = [...KEYSPOTS].sort(() => Math.random() - .5).slice(0, 5);
+  let f = Math.random() * 6 | 0;
+  if (role === 'neighbor') f = humans[0].slot; else if (role === 'kid') f = rand([0, 1, 2, 3, 4, 5].filter(i => i !== humans[0].slot));
+  G = { ph: 'play', n: Date.now() % 1e7, t: 420, f, msg: 'One of these kids is not a kid.', mn: 0, votes: [], meet: 0, why: '',
+    p: KIDS.map((_, i) => { const h = humans.find(o => o.slot === i); return { ...at(SPAWN[i]), a: Math.PI, mv: 0, out: 0, un: 0, box: 0, flash: 0, grab: 20, bell: 1, id: h ? h.id : null, name: h ? h.name : '', seen: {}, knows: -1, goal: null, way: [], think: 0, stuck: 0 }; }),
+    keys: spots.map(t => ({ ...at(t), st: 0, who: -1 })), bellWait: 25 };
+}
+const alive = () => G.p.map((p, i) => i).filter(i => !G.p[i].out);
+const realAlive = () => alive().filter(i => i !== G.f);
+function finish(kidsWon, why) { G.ph = 'end'; G.win = kidsWon; G.why = why; }
+function sendOut(i) { const p = G.p[i]; p.out = 1; p.box = 0; for (const k of G.keys) if (k.st === 1 && k.who === i) { k.st = 0; k.x = p.x; k.z = p.z; } if (i === G.f) finish(true, 'You caught the faker!'); else if (realAlive().length <= 1) finish(false, 'Mr. Dupley has the house to himself.'); }
+function trick(i) { const p = G.p[i]; if (p.out || G.ph !== 'play') return; if (i === 1) p.box = 6; if (i === 2) { p.flash = .4; const f = G.p[G.f]; if (G.f !== i && dist(p, f) < 8 && clear(p, f)) { f.un = 3; G.msg = 'FLASH! Somebody is very tall!'; } } }
+function grab(i) { const p = G.p[i]; if (i !== G.f || G.ph !== 'play' || p.grab > 0) return; const v = realAlive().filter(j => !G.p[j].box && dist(p, G.p[j]) < 2.4 && clear(p, G.p[j])).sort((a, b) => dist(p, G.p[a]) - dist(p, G.p[b]))[0]; if (v === undefined) return; p.grab = 25; p.un = 3; G.msg = `${KIDS[v][0]} vanished…`; sendOut(v); }
+function callMeet(i) { const p = G.p[i]; if (p.out || G.ph !== 'play' || !p.bell || G.bellWait > 0 || dist(p, at(BELL)) > 3.6) return; p.bell = 0; G.ph = 'meet'; G.mn++; G.meet = 25; G.by = i; G.votes = Array(6).fill(-9);
+  G.p.forEach((q, j) => { Object.assign(q, at(SPAWN[j]), { mv: 0, un: 0, box: 0, way: [], think: 0 }); q.voteIn = 3 + Math.random() * 8; }); }
+function endMeet() { const n = {}; for (const i of alive()) { const v = G.votes[i]; if (v >= 0) n[v] = (n[v] || 0) + 1; } const top = Object.entries(n).sort((a, b) => b[1] - a[1]); G.ph = 'play'; G.bellWait = 30; G.p[G.f].grab = Math.max(G.p[G.f].grab, 12);
+  if (!top.length || top[1] && top[1][1] === top[0][1]) G.msg = 'No decision. Back to looking.'; else { const v = +top[0][0]; G.msg = v === G.f ? '' : `${KIDS[v][0]} was real! They had to go home.`; sendOut(v); } }
+function bot(i, dt) {
+  const p = G.p[i], f = G.p[G.f], faker = i === G.f; if (p.out) { p.mv = 0; return; }
+  if (!faker && p.knows < 0 && !f.out && sees(p, f) && (f.un > 0 || inMirror(f) >= 0)) p.knows = G.f;
+  p.think -= dt;
+  if (p.think <= 0 || !p.way.length) {
+    p.think = 1.5; let goal = null;
+    if (faker) { const prey = realAlive().map(j => G.p[j]).sort((a, b) => dist(p, a) - dist(p, b)); goal = p.grab < 6 ? prey[0] : p.goal && dist(p, p.goal) > 3 ? p.goal : at(rand(KEYSPOTS)); }
+    else if (p.knows >= 0 && p.bell) goal = at(BELL);
+    else if (G.keys.some(k => k.st === 1 && k.who === i)) goal = at([CELLAR[0], 1]);
+    else { const k = G.keys.filter(k => !k.st && sees(p, k)).sort((a, b) => dist(p, a) - dist(p, b))[0]; goal = k || (p.goal && dist(p, p.goal) > 2 ? p.goal : at(rand(KEYSPOTS))); }
+    p.goal = { x: goal.x, z: goal.z }; p.way = path(p, p.goal);
+  }
+  const w = p.way[0]; if (w) { const sp = faker ? 4.9 : 4.3, px = p.x, pz = p.z; step(p, w.x - p.x, w.z - p.z, sp, dt); if (dist(p, w) < .5) p.way.shift(); p.stuck = Math.hypot(p.x - px, p.z - pz) < sp * dt * .3 ? p.stuck + dt : 0; if (p.stuck > 1) { p.stuck = 0; p.way = []; p.goal = null; p.x = Math.round(p.x / TS) * TS; p.z = Math.round(p.z / TS) * TS; } } else p.mv = 0;
+  if (faker) { if (p.grab <= 0) { const near = realAlive().filter(j => dist(p, G.p[j]) < 2.3); if (near.length && realAlive().filter(j => !near.includes(j) && sees(p, G.p[j])).length === 0) grab(i); } }
+  else { if (p.knows >= 0) callMeet(i); if (i === 1 && p.knows >= 0 && dist(p, f) < 4) { p.box = 4; } if (i === 2 && Math.random() < dt / 40 && dist(p, f) < 6) trick(i); }
+}
+function tick(dt) {
+  if (!G || G.ph === 'end') return;
+  if (G.ph === 'meet') { G.meet -= dt; for (const i of alive()) { const p = G.p[i]; if (!p.id && G.votes[i] === -9) { p.voteIn -= dt; if (p.voteIn <= 0) G.votes[i] = i === G.f ? rand(realAlive()) : p.knows >= 0 && !G.p[p.knows].out ? p.knows : G.votes[G.by] >= 0 && G.votes[G.by] !== i && Math.random() < .6 ? G.votes[G.by] : -1; } }
+    if (G.meet <= 0 || alive().every(i => G.votes[i] !== -9)) endMeet(); return; }
+  G.t -= dt; G.bellWait -= dt; if (G.t <= 0) return finish(false, 'Time ran out and the lights went off.');
+  G.p.forEach((p, i) => { p.un -= dt; p.box -= dt; p.flash -= dt; p.grab -= dt; if (!p.id) bot(i, dt); });
+  for (const i of alive()) { const p = G.p[i];
+    for (const k of G.keys) if (!k.st && dist(p, k) < 1.5 && (p.id || i !== G.f)) { k.st = 1; k.who = i; }
+    if (i !== G.f && dist(p, { x: CELLAR[0] * TS - 1, z: TS }) < 3) for (const k of G.keys) if (k.st === 1 && k.who === i) k.st = 2; }
+  if (G.keys.every(k => k.st === 2)) finish(true, 'All five locks are open. Everyone runs for it!');
+}
+
+// ---------- online lobbies ----------
+/* ===== friend rooms outside Claude (GitHub Pages): a direct browser-to-browser link, found by a secret room code =====
+   Same shape as the Claude room (peers, onPeers, presence, leave), so the game does not care which one it uses. */
+const PEERLIB='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
+let peerLib=null;
+function loadPeer(){if(window.Peer)return Promise.resolve();return peerLib||(peerLib=new Promise((ok,no)=>{const s=document.createElement('script');s.src=PEERLIB;s.onload=ok;s.onerror=()=>{peerLib=null;s.remove();no(new Error('net'));};document.head.appendChild(s);}));}
+async function peerRoom(code,isHost){await loadPeer();const hostId='onekidtoomany-'+code;
+ const peer=isHost?new Peer(hostId,window.__PEEROPT||{}):new Peer(window.__PEEROPT||{});
+ const links=new Map(),mine={};let fns=[],timer=null,dead=false;
+ const list=()=>[{peer:isHost?hostId:peer.id,isMe:true,sameTab:true,presence:mine}].concat([...links].map(([id,l])=>({peer:id,isMe:false,sameTab:false,presence:l.presence})));
+ const fire=()=>{const p=list();fns.forEach(f=>f({peers:p}));};
+ const post=c=>{if(c.open)try{c.send({p:mine});}catch(e){}};
+ const drop=id=>{const l=links.get(id);if(!l)return;links.delete(id);try{l.c.close();}catch(e){}fire();};
+ const wire=c=>new Promise(ok=>{c.on('open',()=>{if(isHost&&links.size>=5){c.close();return;}links.set(c.peer,{c,presence:{},seen:Date.now()});post(c);fire();ok();});
+   c.on('data',m=>{const l=links.get(c.peer);if(!l||!m||typeof m.p!=='object'||!m.p)return;l.presence=m.p;l.seen=Date.now();fire();});
+   c.on('close',()=>drop(c.peer));c.on('error',()=>drop(c.peer));});
+ const room={peers:list,
+  onPeers(f){fns.push(f);f({peers:list()});return()=>{fns=fns.filter(x=>x!==f);};},
+  presence(o){for(const k in o){if(o[k]===null)delete mine[k];else mine[k]=o[k];}links.forEach(l=>post(l.c));},
+  leave(){if(dead)return;dead=true;clearInterval(timer);fns=[];try{peer.destroy();}catch(e){}}};
+ await new Promise((ok,no)=>{const bad=type=>{room.leave();no(Object.assign(new Error(type),{type}));};const t=setTimeout(()=>bad('timeout'),15000);
+  peer.on('error',e=>{clearTimeout(t);if(!links.size||isHost&&e.type==='unavailable-id')bad(e.type);});
+  peer.on('open',()=>{if(isHost){clearTimeout(t);peer.on('connection',wire);ok();}else wire(peer.connect(hostId,{reliable:true,serialization:'json'})).then(()=>{clearTimeout(t);ok();});});});
+ /* the matchmaking server is only needed to meet; reconnect to it so more friends can join */
+ peer.on('disconnected',()=>{if(!dead&&!peer.destroyed)try{peer.reconnect();}catch(e){}});
+ timer=setInterval(()=>{const now=Date.now();links.forEach((l,id)=>{if(now-l.seen>9000)drop(id);else post(l.c);});},1000);
+ addEventListener('pagehide',()=>room.leave());
+ return room;}
+
+let lobbyRoom = null, room = null, netOff = null, netName = '', joinCode = '', hostId = null, isPublic = true, lastSend = 0, helloTimer = 0, lobbyOff = null, lastHeard = 0, members = [], acts = {}, myId = 'me';
+const claudeRoom = (async () => { try { return window.claude?.use ? await window.claude.use('room') : null; } catch { return null; } })();
+const clean = s => String(s ?? '').replace(/[^\p{L}\p{N} _\-!?]/gu, '').slice(0, 12) || 'Player';
+async function browse() {
+  lobbyRoom = await claudeRoom; const L = $('lobbies');
+  if (!lobbyRoom) { L.textContent = 'The open lobby list only works inside Claude. Make a lobby and share its code, or type a friend’s code.'; return; }
+  lobbyOff?.(); lobbyOff = lobbyRoom.onPeers(({ peers }) => { L.textContent = ''; for (const p of peers) { const l = p.presence?.lobby; if (p.sameTab || !l || typeof l.code !== 'string') continue; const b = document.createElement('button'); b.textContent = `${clean(l.host)}’s lobby · ${+l.n || 1}/6`; b.onclick = () => join(l.code); L.append(b); } if (!L.children.length) L.textContent = 'No open lobbies yet. Make one!'; });
+}
+async function connect(code, host) {
+  const r = await claudeRoom;
+  if (r) return r.join('okm-' + code);
+  return peerRoom(code, host);
+}
+const advertise = () => lobbyRoom?.presence({ lobby: mode === 'host' && isPublic && !G ? { code: joinCode, host: netName, n: members.length } : null }).catch(() => {});
+async function host() {
+  netName = clean($('nm').value); joinCode = Math.random().toString(36).slice(2, 7).toUpperCase(); isPublic = $('pub').checked; $('msg').textContent = 'Making your lobby…';
+  try { room = await connect(joinCode, true); } catch { $('msg').textContent = 'Could not make a lobby. Check the internet and try again.'; return; }
+  mode = 'host'; G = null; members = [{ id: myId, name: netName, slot: myKid }]; acts = {}; netOff = room.onPeers(({ peers }) => hostHears(peers)); publish(); show('wait'); drawWait(); advertise();
+}
+async function join(code) {
+  netName = clean($('nm').value); joinCode = String(code).trim().toUpperCase().slice(0, 8); if (!joinCode) return; $('msg').textContent = 'Joining…';
+  try { room = await connect(joinCode, false); } catch { $('msg').textContent = 'No lobby found with that code.'; return; }
+  mode = 'guest'; G = null; members = []; local.round = -1; lastHeard = 0; netOff = room.onPeers(({ peers }) => guestHears(peers)); sendGuest(); clearTimeout(helloTimer);
+  helloTimer = setTimeout(() => { if (mode === 'guest' && !lastHeard) { leave(); $('msg').textContent = 'No lobby found with that code.'; } }, 9000); show('wait'); drawWait();
+}
+function leave() { netOff?.(); netOff = null; try { room?.leave(); } catch {} room = null; mode = 'solo'; G = null; members = []; advertise(); show('menu'); }
+function hostHears(peers) {
+  const here = peers.filter(p => !p.sameTab && p.presence?.in && p.kind !== 'agent');
+  for (const p of here) { const d = p.presence.in; let m = members.find(o => o.id === p.peer);
+    if (!m) { if (G || members.length >= 6) continue; m = { id: p.peer, name: clean(d.name), slot: [0, 1, 2, 3, 4, 5].find(i => !members.some(o => o.slot === i)) }; members.push(m); acts[p.peer] = { q: +d.q || 0, g: +d.g || 0, c: +d.c || 0, vn: +d.vn || 0 }; }
+    if (!G && d.kid >= 0 && d.kid < 6 && !members.some(o => o !== m && o.slot === d.kid)) m.slot = d.kid | 0;
+    if (!G) continue; const i = G.p.findIndex(q => q.id === p.peer); if (i < 0) continue; const q = G.p[i], a = acts[p.peer];
+    if (G.ph === 'play' && d.n === G.n && d.mn === G.mn && Number.isFinite(d.x) && Number.isFinite(d.z)) { q.x = d.x; q.z = d.z; q.a = +d.a || 0; q.mv = d.mv ? 1 : 0; }
+    if (d.q > a.q) { a.q = d.q; trick(i); } if (d.g > a.g) { a.g = d.g; grab(i); } if (d.c > a.c) { a.c = d.c; callMeet(i); }
+    if (d.vn > a.vn) { a.vn = d.vn; if (G.ph === 'meet' && !q.out && d.v >= -1 && d.v < 6) G.votes[i] = d.v | 0; } }
+  const gone = members.filter(m => m.id !== myId && !here.some(p => p.peer === m.id));
+  if (gone.length) { members = members.filter(m => !gone.includes(m)); if (G) for (const q of G.p) if (gone.some(m => m.id === q.id)) { q.id = null; q.name = ''; q.way = []; } }
+  if (!G) { drawWait(); advertise(); publish(); }
+}
+function publish() {
+  if (mode !== 'host' || !room) return; const r = n => Math.round(n * 10) / 10;
+  const s = G ? { ph: G.ph, n: G.n, t: r(G.t), f: G.f, msg: G.msg, mn: G.mn, meet: r(G.meet), by: G.by, votes: G.votes, win: G.win, why: G.why, bw: r(G.bellWait), p: G.p.map(p => [r(p.x), r(p.z), r(p.a), p.mv, p.out, r(p.un), r(p.box), r(p.flash), r(p.grab), p.bell, p.id, p.name]), keys: G.keys.map(k => [r(k.x), r(k.z), k.st, k.who]) } : null;
+  room.presence({ host: { m: members.map(m => [m.id, m.name, m.slot]), s } }).catch(() => {});
+}
+function guestHears(peers) {
+  const self = peers.find(p => p.sameTab); if (self) myId = self.peer;
+  const h = peers.find(p => p.presence?.host && (!hostId || p.peer === hostId || !peers.some(o => o.peer === hostId)));
+  if (!h) { if (lastHeard) { leave(); $('msg').textContent = 'The host left the game.'; } return; }
+  hostId = h.peer; lastHeard = Date.now(); const d = h.presence.host; if (!Array.isArray(d.m)) return;
+  members = d.m.slice(0, 6).map(([id, name, slot]) => ({ id, name: clean(name), slot: slot | 0 })); const mine = members.find(m => m.id === myId);
+  if (!d.s) { if (G) { G = null; show('wait'); } if (mine) myKid = mine.slot; drawWait(); return; }
+  const s = d.s; if (!mine) { $('wmsg').textContent = 'That game already started. Wait for the next one.'; return; }
+  G = { ...s, msg: String(s.msg), why: String(s.why ?? ''), bellWait: s.bw, p: s.p.map(a => ({ x: a[0], z: a[1], a: a[2], mv: a[3], out: a[4], un: a[5], box: a[6], flash: a[7], grab: a[8], bell: a[9], id: a[10], name: a[11] ? clean(a[11]) : '' })), keys: s.keys.map(a => ({ x: a[0], z: a[1], st: a[2], who: a[3] })) };
+}
+function sendGuest() { if (mode !== 'guest' || !room) return; room.presence({ in: { name: netName, kid: myKid, x: local.x, z: local.z, a: local.a, mv: local.mv, n: G?.n ?? 0, mn: G?.mn ?? 0, ...seq } }).catch(() => {}); }
+
+// ---------- screens ----------
+function show(id) { for (const p of document.querySelectorAll('.panel')) p.hidden = p.id !== id; $('hud').hidden = !!id; }
+function kidButtons(box, taken, pick) { box.textContent = ''; KIDS.forEach((k, i) => { const b = document.createElement('button'), n = document.createElement('b'), t = document.createElement('span'); b.className = 'kid' + (i === myKid ? ' on' : ''); b.style.borderColor = k[4]; n.textContent = k[0] + (taken(i) ? ` (${taken(i)})` : ''); t.textContent = `${k[6]}: ${k[7]}`; b.append(n, t); b.disabled = !!taken(i) && i !== myKid; b.onclick = () => pick(i); box.append(b); }); }
+function drawSolo() { kidButtons($('kids'), () => '', i => { myKid = i; drawSolo(); }); document.querySelectorAll('[data-role]').forEach(b => b.classList.toggle('on', b.dataset.role === wantRole)); }
+let waitKey = '';
+function drawWait() {
+  $('code').textContent = joinCode; $('startb').hidden = mode !== 'host'; const key = JSON.stringify(members) + mode; if (key === waitKey) return; waitKey = key;
+  kidButtons($('wkids'), i => { const m = members.find(o => o.slot === i); return m ? m.name : ''; }, i => { myKid = i; const m = members.find(o => o.id === myId); if (mode === 'host' && m) { m.slot = i; publish(); drawWait(); } else sendGuest(); });
+  $('wmsg').textContent = `${members.length} of 6 players here. Computer players fill the empty spots.`;
+}
+function startSolo() { audio(); mode = 'solo'; myId = 'me'; newGame([{ slot: myKid, id: 'me', name: 'You' }], wantRole); }
+function startOnline() { if (mode !== 'host') return; audio(); newGame(members.map(m => ({ slot: m.slot, id: m.id, name: m.name })), 'random'); advertise(); publish(); }
+const DUPFACE = '<svg viewBox="0 0 200 240"><ellipse cx="100" cy="135" rx="80" ry="100" fill="#f1e2d6"/><rect x="45" y="0" width="110" height="60" fill="#241a30"/><rect x="10" y="52" width="180" height="16" fill="#241a30"/><g fill="#fff" stroke="#241a30" stroke-width="4"><circle cx="65" cy="112" r="28"/><circle cx="135" cy="112" r="28"/></g><g fill="#b3122a"><circle cx="68" cy="116" r="9"/><circle cx="132" cy="116" r="9"/></g><path d="M30 70L90 95M170 70L110 95" stroke="#241a30" stroke-width="10"/><path d="M92 120L100 175L112 170Z" fill="#e58c86"/><path d="M40 175Q100 260 160 175Q100 200 40 175Z" fill="#5a0a20"/><path d="M55 184l8 16 8-12 9 18 9-15 10 17 9-18 9 14 8-16 8 8" fill="none" stroke="#fff" stroke-width="4"/></svg>';
+function scare() { sfx.scare(); $('scare').innerHTML = DUPFACE; $('scare').hidden = false; setTimeout(() => { $('scare').hidden = true; }, 1600); }
+
+// ---------- controls ----------
+const keys = new Set(), stick = { x: 0, y: 0, id: null };
+function act(k) {
+  if (!G || G.ph !== 'play') return; const p = G.p[me]; if (p.out) return;
+  if (k === 'q' && local.cd <= 0) { local.cd = KIDS[me][8]; sfx.trick(); if (me === 0) local.track = 8; if (me === 3) local.see = 5; if (me === 4) local.dash = 2.5; if (me === 5) local.sense = 7; if (mode === 'guest') { seq.q++; sendGuest(); } else trick(me); }
+  if (k === 'g' && me === G.f) { if (mode === 'guest') { seq.g++; sendGuest(); } else grab(me); }
+  if (k === 'e') { if (mode === 'guest') { seq.c++; sendGuest(); } else callMeet(me); }
+}
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; keys.add(e.code); if (e.code === 'KeyQ') act('q'); if (e.code === 'KeyE') act('e'); if (e.code === 'KeyF' || e.code === 'Space') { act('g'); e.preventDefault(); } });
+addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
+const st = $('stick'), nub = $('nub');
+const push = e => { const r = st.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / 45, y = (e.clientY - r.top - r.height / 2) / 45; const l = Math.max(1, Math.hypot(x, y)); stick.x = x / l; stick.y = y / l; nub.style.transform = `translate(${stick.x * 34}px,${stick.y * 34}px)`; };
+st.onpointerdown = e => { stick.id = e.pointerId; st.setPointerCapture(e.pointerId); push(e); }; st.onpointermove = e => { if (e.pointerId === stick.id) push(e); }; st.onpointerup = st.onpointercancel = () => { stick.id = null; stick.x = stick.y = 0; nub.style.transform = ''; };
+$('tq').onclick = () => act('q'); $('tg').onclick = () => act('g'); $('te').onclick = () => act('e');
+
+// ---------- drawing ----------
+const printGeo = new T.CircleGeometry(1, 10); printGeo.rotateX(-Math.PI / 2);
+const printMat = [new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .7 }), new T.MeshBasicMaterial({ color: '#ff4dd2' })];
+const printMesh = []; for (let i = 0; i < 220; i++) { const m = new T.Mesh(printGeo, printMat[0]); m.visible = false; scene.add(m); printMesh.push(m); }
+const arrow = new T.Mesh(new T.ConeGeometry(.35, 1, 6), new T.MeshBasicMaterial({ color: '#ffd23f' })); arrow.geometry.rotateX(Math.PI / 2); scene.add(arrow); arrow.visible = false;
+let printT = 0, clockT = 0, meetKey = '', endShown = -1, got = 0, locked = 0, uiT = 0;
+function pose(m, p, t) { m.position.set(p.x, 0, p.z); m.rotation.y = p.a; const s = p.mv ? Math.sin(t * 11) * .7 : 0; m.userData.legs[0].rotation.x = s; m.userData.legs[1].rotation.x = -s; m.userData.arms[0].rotation.x = -s; m.userData.arms[1].rotation.x = s; }
+function frameGame(dt, t) {
+  me = mode === 'solo' ? G.p.findIndex(p => p.id === 'me') : G.p.findIndex(p => p.id === myId); if (me < 0) return;
+  const p = G.p[me], faker = me === G.f;
+  if (local.round !== G.n) { Object.assign(local, { round: G.n, x: p.x, z: p.z, a: Math.PI, cd: 0, dash: 0, sense: 0, see: 0, track: 0, wasOut: false, meetN: G.mn }); prints = []; got = locked = 0; endShown = -1; meetKey = ''; show(null); $('role').textContent = faker ? `You are Mr. Dupley, dressed as ${KIDS[me][0]}. Grab kids when nobody is looking.` : `You are ${KIDS[me][0]}. Find 5 keys and open the cellar. Or find the faker.`; }
+  if (local.meetN !== G.mn) { local.meetN = G.mn; local.x = SPAWN[me][0] * TS; local.z = SPAWN[me][1] * TS; sfx.bell(); }
+  if (G.ph === 'play') { local.cd -= dt; local.dash -= dt; local.sense -= dt; local.see -= dt; local.track -= dt;
+    const dx = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) + stick.x, dz = (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) - (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) + stick.y;
+    step(local, dx, dz, (faker ? 6 : 5.6) * (local.dash > 0 ? 1.9 : 1) * (p.box > 0 ? .35 : 1), dt); }
+  else local.mv = 0;
+  Object.assign(p, { x: local.x, z: local.z, a: local.a, mv: local.mv });
+  if (p.out && !local.wasOut) { local.wasOut = true; if (G.ph === 'play' && !faker) scare(); }
+  printT -= dt; if (printT <= 0 && G.ph === 'play') { printT = .35; G.p.forEach((q, i) => { if (!q.out && q.mv) prints.push({ x: q.x, z: q.z, big: i === G.f ? 1 : 0, t }); }); while (prints.length > 220) prints.shift(); }
+  printMesh.forEach((m, i) => { const q = prints[i]; m.visible = !!q && local.track > 0 && t - q.t < 25; if (m.visible) { m.position.set(q.x, .06, q.z); m.scale.setScalar(q.big ? .45 : .17); m.material = printMat[q.big]; } });
+  const canSee = q => p.out || local.see > 0 || dist(p, q) < 2 || sees(p, q);
+  dup.visible = false;
+  G.p.forEach((q, i) => { const vis = (i === me || (!q.out && canSee(q))) && !(q.box > 0), tall = i === G.f && (q.un > 0 || G.ph === 'end');
+    kids[i].visible = vis && !tall; boxes[i].visible = q.box > 0 && (i === me || canSee(q)); boxes[i].position.set(q.x, .8, q.z); if (vis && !tall) pose(kids[i], q, t); if (tall && (vis || i === me)) { dup.visible = true; pose(dup, q, t); } });
+  mirrors.forEach((m, mi) => { m.refl.forEach(r => r.visible = false); const i = G.p.findIndex(q => !q.out && !(q.box > 0) && inMirror(q) === mi && canSee(q)); if (i >= 0) { const r = m.refl[i === G.f ? 6 : i]; r.visible = true; r.position.x = G.p[i].x; r.rotation.y = 0; } });
+  G.keys.forEach((k, i) => { const m = keyMesh[i]; m.visible = !k.st && (p.out || dist(p, k) < 16); m.position.set(k.x, .9 + Math.sin(t * 3 + i) * .15, k.z); m.rotation.y = t * 2; locks[i].material.color.set(k.st === 2 ? KEYCOL[i] : '#555'); });
+  const mine = G.keys.filter(k => k.st === 1 && k.who === me).length, open = G.keys.filter(k => k.st === 2).length; if (mine > got) sfx.key(); if (open > locked) sfx.lock(); got = mine; locked = open; door.visible = open < 5;
+  const near = G.keys.filter(k => !k.st).sort((a, b) => dist(p, a) - dist(p, b))[0]; arrow.visible = local.sense > 0 && !!near; if (arrow.visible) { const a = Math.atan2(near.x - p.x, near.z - p.z); arrow.position.set(p.x + Math.sin(a) * 1.8, 1, p.z + Math.cos(a) * 1.8); arrow.rotation.y = a; }
+  camera.position.set(p.x, 17, p.z + 11); camera.lookAt(p.x, 0, p.z - .5); lamp.position.set(p.x, 4, p.z);
+  if (camera.aspect < 1) camera.position.set(p.x, 23, p.z + 15);
+  $('flash').style.opacity = G.p.some(q => q.flash > 0 && canSee(q)) ? .8 : 0;
+  uiT -= dt; if (uiT > 0) return; uiT = .15;
+  $('info').textContent = `${Math.max(0, G.t / 60 | 0)}:${String(Math.max(0, G.t % 60 | 0)).padStart(2, '0')} · Locks open ${open}/5 · Your keys ${mine} · ${roomAt(Math.round(p.x / TS), Math.round(p.z / TS))}`;
+  $('toast').textContent = p.out ? 'You are out. You can still watch.' : G.msg;
+  $('tq').textContent = `${KIDS[me][6]} (Q)` + (local.cd > 0 ? ` ${Math.ceil(local.cd)}` : ''); $('tq').disabled = local.cd > 0 || p.out;
+  $('tg').hidden = !faker; $('tg').textContent = 'Grab (F)' + (p.grab > 0 ? ` ${Math.ceil(p.grab)}` : ''); $('tg').disabled = p.grab > 0;
+  $('te').hidden = !(dist(p, at(BELL)) < 3.6 && p.bell && !p.out); $('te').disabled = G.bellWait > 0; $('te').textContent = G.bellWait > 0 ? `Bell in ${Math.ceil(G.bellWait)}` : 'Ring the bell (E)';
+  if (G.ph === 'meet') { const key = G.mn + ':' + G.votes.join(); $('mtime').textContent = Math.max(0, Math.ceil(G.meet)); if (key !== meetKey) { meetKey = key; show('meet'); const L = $('vote'); L.textContent = ''; $('mby').textContent = `${KIDS[G.by][0]} rang the bell. Who is the faker?`;
+      G.p.forEach((q, i) => { const b = document.createElement('button'), n = G.votes.filter(v => v === i).length; b.textContent = `${KIDS[i][0]}${q.name ? ' · ' + q.name : ''}${q.out ? ' (gone)' : ''}${n ? ' · ' + '●'.repeat(n) : ''}`; b.disabled = q.out || p.out || i === me; b.className = G.votes[me] === i ? 'on' : ''; b.onclick = () => vote(i); L.append(b); });
+      const s = document.createElement('button'); s.textContent = 'Skip'; s.disabled = !!p.out; s.className = G.votes[me] === -1 ? 'on' : ''; s.onclick = () => vote(-1); L.append(s); } }
+  else if (!$('meet').hidden && G.ph === 'play') show(null);
+  if (G.ph === 'end' && endShown !== G.n) { endShown = G.n; const won = G.win !== faker; won ? sfx.win() : sfx.lose(); $('etitle').textContent = won ? 'You win!' : 'You lose!'; $('ewhy').textContent = `${G.why} The faker was “${KIDS[G.f][0]}”.`; $('againb').textContent = mode === 'solo' ? 'Play again' : 'Back to the lobby'; $('againb').hidden = mode === 'guest'; show('end'); }
+}
+function vote(i) { if (mode === 'guest') { seq.v = i; seq.vn++; sendGuest(); } else if (G.ph === 'meet') G.votes[me] = i; }
+
+$('solob').onclick = () => { audio(); show('solo'); drawSolo(); };
+$('onb').onclick = () => { audio(); $('msg').textContent = ''; show('online'); browse(); };
+document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => room ? leave() : show('menu'));
+document.querySelectorAll('[data-role]').forEach(b => b.onclick = () => { wantRole = b.dataset.role; drawSolo(); });
+$('playb').onclick = startSolo; $('hostb').onclick = () => { audio(); host(); }; $('joinb').onclick = () => { audio(); join($('codein').value); };
+$('startb').onclick = startOnline; $('quitb').onclick = () => room ? leave() : (G = null, show('menu'));
+$('againb').onclick = () => { if (mode === 'solo') startSolo(); else { G = null; waitKey = ''; publish(); show('wait'); drawWait(); advertise(); } };
+$('mute').onclick = () => { muted = !muted; audio(); $('mute').textContent = muted ? 'Sound off' : 'Sound on'; };
+
+let last = performance.now(), net = 0;
+function loop(dt) { // rules and messages keep going even if drawing pauses
+  if (mode !== 'guest') tick(dt); net -= dt; if (net <= 0) { net = .1; if (mode === 'host' && G) publish(); if (mode === 'guest') sendGuest(); }
+}
+setInterval(() => { const n = performance.now(); let d = Math.min(1, (n - last) / 1000); last = n; while (d > 0) { loop(Math.min(.05, d)); d -= .05; } music(); }, 33);
+let prev = 0;
+renderer.setAnimationLoop(ms => { const t = ms / 1000, dt = Math.min(.05, t - prev || .016); prev = t;
+  if (G) frameGame(dt, t); else { kids.forEach((k, i) => { k.visible = true; pose(k, { ...at(SPAWN[i]), a: 0, mv: 0 }, t); }); dup.visible = true; pose(dup, { ...at([14.5, 15]), a: 0, mv: 0 }, t); camera.position.set(29 + Math.sin(t * .2) * 3, 10, 46); camera.lookAt(29, 1, 31); lamp.position.set(29, 5, 34); }
+  renderer.render(scene, camera); });
+show('menu');
+
+</script></body></html>

@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Don't Wake Mr. Lollop</title>
+<meta name="claude:search" content="A side-view horror stealth game in a toy rabbit's haunted playhouse of a home. Coco sneaks, hides and searches rooms over three nights while Mr. Lollop, a giant stitched rabbit with one button eye, hops after her singing a lullaby. Hand-drawn storybook style, in the style of 2D playhouse horror games.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@800&family=Mali:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#0d0714;color:#fdf3df;font-family:Mali,"Comic Sans MS",cursive;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body{display:grid;place-items:center}
+#stage{position:relative;overflow:hidden;font-weight:500}
+canvas{display:block;width:100%;height:100%}
+#stage>div{position:absolute}
+button{font:inherit;font-weight:700;color:inherit;cursor:pointer;border:2px solid #160d22;border-radius:.6em;background:#3b2866;padding:.3em .8em;min-height:2.2em}
+button:hover:enabled{background:#543a8c}button:focus-visible{outline:3px solid #ffd166;outline-offset:2px}button:disabled{opacity:.45;cursor:default}
+button[aria-pressed=true]{background:#9fe0c8;color:#10251f}
+.main{background:#c22f35;font-size:1.3em;box-shadow:0 .2em 0 #6d1620}.main:hover:enabled{background:#dd4248}
+h1,h2{font-family:Grandstander,Mali,cursive;margin:0;line-height:1.05}
+#menu{inset:0;padding:1.6em 2em;display:flex;flex-direction:column;align-items:flex-start;gap:.55em}
+h1{font-size:3.1em;max-width:8em;text-shadow:0 .09em 0 #8e2f38}
+#menu p{margin:0;max-width:19em;line-height:1.3}
+.row{display:flex;flex-wrap:wrap;gap:.4em;align-items:center}
+#menu small{font-size:.85em;opacity:.85;max-width:24em;line-height:1.3}
+.full{inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;text-align:center;gap:.7em;background:#0d0714e6;padding:1.5em;overflow:auto;touch-action:pan-y}
+.full h2{font-size:2.6em}.full p{margin:0;max-width:32em;line-height:1.4}
+#over{background:#0d071466;justify-content:flex-end}#over h2{color:#ff6b5e;text-shadow:0 .08em 0 #160d22}
+#card{background:#0d0714}#cardT{color:#9fe0c8;font-size:1.3em}
+#paper{background:#f3e7c9;color:#2b1a2e;max-width:27em;padding:1.4em 1.6em;border-radius:.3em;transform:rotate(-1.2deg);font-size:1.15em;line-height:1.5}
+#allLetters p{background:#f3e7c9;color:#2b1a2e;padding:.8em 1em;border-radius:.3em;margin-bottom:.6em}
+#hud{inset:0;pointer-events:none}#hud button{pointer-events:auto}
+.tag{position:absolute;background:#160d22d9;border-radius:.5em;padding:.2em .7em;line-height:1.35}
+#goal{left:.7em;top:.6em;max-width:56%}#place{right:.7em;top:.6em;color:#9fe0c8}
+#tools{position:absolute;right:.7em;top:3em;display:flex;gap:.3em}#tools button{font-size:.8em;background:#160d22d9}
+#popT{left:.7em;bottom:.6em;font-size:.85em}
+#prompt{left:50%;bottom:.6em;transform:translateX(-50%);white-space:nowrap;background:#f3e7c9;color:#2b1a2e;font-weight:700}
+#prompt b{background:#c22f35;color:#fff;border-radius:.3em;padding:0 .4em;margin-right:.4em}
+#toast{left:50%;top:22%;transform:translateX(-50%);background:#ffd166;color:#2b1a2e;font-weight:700;border-radius:.5em;padding:.3em .8em;width:max-content;max-width:84%;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none}#toast.on{opacity:1}
+#talk{left:6%;right:6%;bottom:4%;min-height:7em;background:#160d22f2;border:3px solid #86506f;border-radius:.8em;padding:.7em 1.1em 1.6em;cursor:pointer;line-height:1.4}
+#who{font-weight:700}#words{font-size:1.15em}
+#talk i{position:absolute;right:.9em;bottom:.3em;font-style:normal;font-size:.75em;opacity:.7}
+#touch{inset:0;pointer-events:none;display:none}#touch button{position:absolute;pointer-events:auto;width:3.6em;height:3.6em;border-radius:50%;background:#160d22b8;border-color:#fdf3df66;touch-action:none;padding:0;font-size:1.05em}#touch button.lit,#touch button:active{background:#c22f35}
+#tL{left:.5em;bottom:2.6em}#tR{left:4.8em;bottom:2.6em}#tAct{right:.5em;bottom:2.6em}#tTip{right:4.8em;bottom:2.6em}#tPop{right:.5em;bottom:6.8em}
+@media(pointer:coarse){#touch{display:block}#prompt b{display:none}#popT{opacity:.8}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage">
+<canvas id="game" width="960" height="540" aria-label="Game screen"></canvas>
+<div id="hud" hidden>
+  <div id="goal" class="tag"></div><div id="place" class="tag"></div>
+  <div id="tools"><button id="bMute">Sound on</button><button id="bPause">Pause</button></div>
+  <div id="popT" class="tag"></div>
+  <div id="prompt" class="tag" hidden><b>E</b><span id="promptT"></span></div>
+</div>
+<div id="toast" role="status"></div>
+<div id="touch" hidden>
+  <button id="tL" aria-label="Walk left">◀</button><button id="tR" aria-label="Walk right">▶</button>
+  <button id="tAct">Use</button><button id="tTip">Sneak</button><button id="tPop">Pop</button>
+</div>
+<div id="menu">
+  <h1>Don't Wake Mr.&nbsp;Lollop</h1>
+  <p>Coco is staying at Grandma Gloria's. The old toy rabbit on the shelf is not on the shelf.</p>
+  <button class="main" id="play">Start night 1</button>
+  <div class="row" id="nights"></div>
+  <div class="row"><button data-diff="Easy">Easy</button><button data-diff="Normal">Normal</button><button data-diff="Hard">Hard</button></div>
+  <div class="row"><button id="read">Letters</button><span id="found"></span></div>
+  <small>Arrows or A/D to walk · hold Shift to sneak · E to search, hide and use stairs · Q pops bubble wrap · P to pause</small>
+</div>
+<div id="card" class="full" hidden><h2 id="cardN"></h2><div id="cardT"></div></div>
+<div id="talk" hidden><div id="who"></div><div id="words"></div><i>E or tap</i></div>
+<div id="letter" class="full" hidden><div id="letterN"></div><div id="paper"><span id="letterText"></span></div><button>Fold it up (E)</button></div>
+<div id="letters" class="full" hidden><h2>Sid's letters</h2><div id="allLetters"></div><button id="back">Back</button></div>
+<div id="pause" class="full" hidden><h2>Paused</h2><p id="pGoal"></p><p>Sneak past Thimbles and creaky boards. Red thread marks what he hid. A green dot means you can hide there. Lamps keep him out, until he is chasing you.</p><button class="main" id="resume">Keep playing</button><button id="quit">Menu</button></div>
+<div id="over" class="full" hidden><h2>You stayed to play</h2><div class="row"><button class="main" id="retry">Try the night again</button><button id="overMenu">Menu</button></div></div>
+<div id="choice" class="full" hidden><h2>One last thing</h2><p id="choiceText"></p><button id="cLock">Shut him in the trunk</button><button id="cSew">Sew his heart back</button><button id="cLetters"></button></div>
+<div id="end" class="full" hidden><h2 id="endName"></h2><p id="endMore"></p><button class="main" id="endMenu">Menu</button></div>
+</div>
+<script>
+// ---------- sound: everything is made here with WebAudio, no recordings ----------
+let AC = null, master = null, muted = false, noiseBuf = null;
+function audioOn() {
+  if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+  const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+  AC = new A(); master = AC.createGain(); master.gain.value = muted ? 0 : .8;
+  const comp = AC.createDynamicsCompressor(); master.connect(comp); comp.connect(AC.destination);
+  noiseBuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate);
+  const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  wind();
+}
+function setMute(m) { muted = m; if (master) master.gain.value = m ? 0 : .8; }
+function out(vol, pan) {
+  const g = AC.createGain(); g.gain.value = vol;
+  if (AC.createStereoPanner) { const p = AC.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan || 0)); g.connect(p); p.connect(master); } else g.connect(master);
+  return g;
+}
+function tone(f, dur, o = {}) {
+  if (!AC) return; const t = AC.currentTime + (o.at || 0), s = AC.createOscillator(), g = AC.createGain();
+  s.type = o.type || 'sine'; s.frequency.setValueAtTime(f, t); if (o.to) s.frequency.exponentialRampToValueAtTime(o.to, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(1, t + (o.a || .005)); g.gain.exponentialRampToValueAtTime(.0006, t + dur);
+  s.connect(g); g.connect(out(o.v == null ? .2 : o.v, o.pan)); s.start(t); s.stop(t + dur + .05);
+}
+function hiss(dur, o = {}) {
+  if (!AC) return; const t = AC.currentTime + (o.at || 0), s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+  s.buffer = noiseBuf; s.loop = true; f.type = o.type || 'bandpass'; f.Q.value = o.q || 1; f.frequency.setValueAtTime(o.f || 800, t); if (o.to) f.frequency.exponentialRampToValueAtTime(o.to, t + dur);
+  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(1, t + (o.a || .005)); g.gain.exponentialRampToValueAtTime(.0006, t + dur);
+  s.connect(f); f.connect(g); g.connect(out(o.v == null ? .2 : o.v, o.pan)); s.start(t, Math.random()); s.stop(t + dur + .05);
+}
+function wind() {
+  const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(), l = AC.createOscillator(), lg = AC.createGain();
+  s.buffer = noiseBuf; s.loop = true; f.type = 'lowpass'; f.frequency.value = 240; g.gain.value = .05; l.frequency.value = .11; lg.gain.value = .025;
+  l.connect(lg); lg.connect(g.gain); s.connect(f); f.connect(g); g.connect(master); s.start(); l.start();
+}
+const bell = (f, v, pan, at) => { tone(f, 1.5, { v, pan, at }); tone(f * 3.01, .5, { v: v * .28, pan, at }); tone(f * 5.4, .16, { v: v * .15, pan, at }); };
+// Mr. Lollop's lullaby (an original tune, in half-steps from A4; null is a rest)
+const TUNE = [3, null, 7, 10, 8, null, 3, null, 2, null, 5, 8, 7, null, null, null, 0, null, 3, 7, 5, null, -2, null, -4, null, 2, -1, 0, null, null, null];
+const hz = n => 440 * Math.pow(2, n / 12);
+const SFX = {
+  step: (v, pan) => { hiss(.07, { f: 260, v: v * .5, pan, type: 'lowpass' }); tone(95, .06, { v: v * .4, pan }); },
+  thump: (v, pan) => { tone(74, .26, { to: 34, v: v * .95, pan }); hiss(.12, { f: 180, type: 'lowpass', v: v * .7, pan }); },
+  creak: () => { tone(190, .34, { type: 'sawtooth', to: 340, v: .05, a: .05 }); tone(203, .3, { type: 'sawtooth', to: 300, v: .05, a: .08, at: .05 }); },
+  rustle: () => hiss(.18, { f: 2400, v: .07, a: .05 }),
+  find: () => [0, 4, 7, 12].forEach((n, i) => bell(hz(n + 3), .13, 0, i * .09)),
+  paper: () => { hiss(.2, { f: 4200, v: .12 }); hiss(.3, { f: 3000, v: .1, at: .16 }); },
+  nope: () => tone(150, .16, { type: 'triangle', to: 110, v: .14 }),
+  click: () => { hiss(.03, { f: 3000, v: .3 }); tone(900, .03, { v: .06 }); },
+  pop: () => { hiss(.14, { f: 2600, to: 400, v: .3 }); },
+  door: () => { hiss(.2, { f: 320, type: 'lowpass', v: .5 }); tone(120, .2, { type: 'triangle', to: 70, v: .2 }); },
+  squeak: pan => { tone(700, .13, { type: 'triangle', to: 1500, v: .25, pan }); tone(1500, .16, { type: 'triangle', to: 600, v: .22, pan, at: .14 }); },
+  alarm: pan => { for (let i = 0; i < 5; i++) tone(1300 + i * 60, .1, { type: 'square', to: 1900, v: .07, pan, at: i * .11 }); },
+  shrink: pan => { tone(600, .5, { type: 'triangle', to: 1800, v: .13, pan }); hiss(.3, { f: 1000, v: .12, pan }); },
+  grow: pan => { tone(160, .9, { type: 'sawtooth', to: 48, v: .2, pan }); hiss(.7, { f: 300, v: .25, pan, a: .2 }); },
+  spot: () => { [0, 1, 6, 7].forEach(n => tone(hz(n - 5), 1.1, { type: 'sawtooth', v: .07, a: .02 })); tone(55, 1, { type: 'square', v: .12 }); },
+  heart: v => { tone(58, .16, { v, to: 40 }); tone(52, .18, { v: v * .7, to: 36, at: .2 }); },
+  scare: () => {
+    [880, 932, 1245, 1319].forEach(f => tone(f, 1.25, { type: 'sawtooth', to: f * .62, v: .14 }));
+    tone(130, 1.3, { type: 'square', to: 42, v: .3 }); hiss(1.1, { f: 1500, to: 500, v: .9, q: .5 });
+    for (let i = 0; i < 16; i++) bell(hz(TUNE[(i * 2) % 32] || 3) * 2.02, .1, (i % 3) - 1, .1 + i * .055);
+  },
+  win: () => [3, 7, 10, 15, 10, 15, 19].forEach((n, i) => bell(hz(n), .15, 0, i * .22)),
+  gong: () => { [110, 164, 221, 277].forEach((f, i) => tone(f, 3, { v: .14 / (1 + i * .4) })); }
+};
+// ---------- drawing: a storybook house in ink and colour ----------
+const INK = '#160d22', TAU = Math.PI * 2;
+let c; // the canvas context being drawn on
+const at = (g, f) => { const o = c; c = g; f(); c = o; };
+function rr(x, y, w, h, r, fill, line = INK, lw = 3) { c.beginPath(); c.roundRect(x, y, w, h, r); if (fill) { c.fillStyle = fill; c.fill(); } if (line) { c.strokeStyle = line; c.lineWidth = lw; c.stroke(); } }
+function box(x, y, w, h, fill, line = INK, lw = 3) { rr(x, y, w, h, 3, fill, line, lw); }
+function el(x, y, a, b, fill, line = INK, lw = 3, rot = 0) { c.beginPath(); c.ellipse(x, y, a, b, rot, 0, TAU); if (fill) { c.fillStyle = fill; c.fill(); } if (line) { c.strokeStyle = line; c.lineWidth = lw; c.stroke(); } }
+function pt(d, fill, line = INK, lw = 3) { const p = new Path2D(d); if (fill) { c.fillStyle = fill; c.fill(p); } if (line) { c.strokeStyle = line; c.lineWidth = lw; c.stroke(p); } }
+function ln(x1, y1, x2, y2, col = INK, w = 3) { c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.strokeStyle = col; c.lineWidth = w; c.stroke(); }
+const legs = (x, w, h, col) => { box(x + 6, -h, 10, h, col); box(x + w - 16, -h, 10, h, col); };
+const knob = (x, y) => el(x, y, 4, 4, '#d9a441', INK, 2);
+const WOOD = '#6b3f3a', WOOD2 = '#8a5546', WOOD3 = '#4b2a33';
+
+// Furniture. Every piece stands with its middle at x=0 and its feet at y=0.
+const F = {
+  bed() { box(-120, -120, 14, 120, WOOD3); box(106, -84, 14, 84, WOOD3); box(-108, -62, 216, 26, '#d9cfc0'); rr(-100, -84, 62, 26, 12, '#efe6d4'); pt('M-40-70Q30-86 108-66V-28Q20-18-46-30Z', '#b8443f'); for (let i = 0; i < 4; i++) ln(-20 + i * 34, -76, -22 + i * 34, -26, '#8e2f38', 5); box(-108, -30, 216, 6, WOOD3); },
+  bigbed() { box(-160, -160, 16, 160, WOOD3); box(144, -96, 16, 96, WOOD3); box(-146, -64, 292, 30, '#d9cfc0'); rr(-138, -92, 60, 30, 12, '#efe6d4'); el(-108, -96, 22, 20, '#e6b595'); pt('M-130-104Q-108-130-86-104Q-96-112-108-110Q-122-112-130-104Z', '#d8d8e2'); pt('M-84-74Q-20-122 40-92Q90-116 144-74V-26H-84Z', '#3d6b75'); for (let i = 0; i < 5; i++) el(-54 + i * 42, -56, 10, 10, '#d9a441', null); box(-146, -30, 292, 6, WOOD3); },
+  wardrobe() { box(-62, -236, 124, 226, WOOD); pt('M-70-236H70L58-256H-58Z', WOOD2); box(-54, -224, 52, 200, WOOD2); box(2, -224, 52, 200, WOOD2); knob(-9, -118); knob(9, -118); box(-58, -10, 20, 10, WOOD3); box(38, -10, 20, 10, WOOD3); },
+  dresser() { box(-62, -104, 124, 96, WOOD2); for (let i = 0; i < 3; i++) { box(-54, -98 + i * 30, 108, 24, WOOD, INK, 2); knob(-26, -86 + i * 30); knob(26, -86 + i * 30); } box(-68, -112, 136, 9, WOOD3); el(-30, -122, 12, 11, '#d6e1dc'); box(12, -140, 30, 28, '#d9a441'); box(17, -135, 20, 18, '#6f8fa3', null); },
+  desk() { legs(-72, 144, 82, WOOD3); box(-72, -82, 50, 60, WOOD2); knob(-47, -66); knob(-47, -40); box(-80, -92, 160, 12, WOOD); box(10, -114, 40, 22, '#2f6b63'); box(16, -126, 32, 12, '#b8443f'); },
+  bookcase() { box(-66, -230, 132, 230, WOOD3); const C = ['#b8443f', '#2f6b63', '#d9a441', '#4a5a96', '#86506f', '#cdbf9f']; for (let r = 0; r < 4; r++) { box(-58, -222 + r * 55, 116, 48, '#2a1826', null); let x = -56, i = r * 3; while (x < 46) { const w = 9 + (i * 7) % 8, h = 30 + (i * 11) % 14; box(x, -174 + r * 55 - h, w, h, C[i++ % 6], INK, 1.5); x += w + (i % 5 == 0 ? 8 : 0); } } },
+  toybox() { box(-56, -58, 112, 58, '#4a5a96'); box(-62, -70, 124, 14, '#d9a441'); el(-24, -30, 14, 14, '#b8443f'); pt('M14-16L28-44L42-16Z', '#6fae7a'); },
+  boxes() { box(-60, -56, 66, 56, '#a57c52'); box(10, -44, 52, 44, '#94704b'); box(-44, -104, 56, 48, '#b88b5c'); ln(-28, -56, -28, 0, '#d9bf92', 8); ln(-16, -104, -16, -57, '#d9bf92', 8); },
+  counter() { box(-100, -88, 200, 88, '#cfc3a8'); for (let i = 0; i < 3; i++) { box(-92 + i * 63, -74, 57, 64, '#e3d8bd', INK, 2); knob(-44 + i * 63, -44); } box(-106, -98, 212, 12, '#6b7f86'); el(-60, -108, 16, 10, '#b8443f'); box(34, -128, 26, 30, '#d9a441'); },
+  fridge() { rr(-48, -212, 96, 206, 14, '#8fc0b3'); ln(-48, -140, 48, -140); box(30, -126, 6, 44, '#e9efe8', INK, 2); box(30, -180, 6, 26, '#e9efe8', INK, 2); box(-30, -192, 26, 20, '#f2e4b8', INK, 1.5); },
+  stove() { box(-52, -98, 104, 98, '#3b3748'); rr(-38, -70, 76, 46, 6, '#e0702c'); rr(-38, -70, 76, 46, 6, 'rgba(20,8,20,.55)'); for (let i = 0; i < 4; i++) knob(-32 + i * 21, -84); el(-14, -112, 24, 14, '#7f8b98'); box(-60, -104, 120, 7, '#5b566c'); },
+  cabinet() { box(-60, -190, 120, 190, WOOD); box(-52, -182, 104, 92, '#91b9b4'); ln(0, -182, 0, -90); ln(-52, -138, 52, -138); [-34, -12, 14, 36].forEach((x, i) => el(x, -146, 8, 8, ['#efe6d4', '#b8443f', '#efe6d4', '#4a5a96'][i], INK, 2)); box(-52, -80, 50, 66, WOOD2); box(2, -80, 50, 66, WOOD2); knob(-10, -48); knob(10, -48); },
+  table() { legs(-90, 180, 80, WOOD3); pt('M-112-90H112L100-14Q80-26 62-14Q40-26 20-14Q0-26-20-14Q-42-26-62-14Q-82-26-100-14Z', '#efe6d4'); for (let i = -3; i < 4; i++) ln(i * 28, -88, i * 26, -20, '#c8b9a6', 2); el(0, -102, 26, 12, '#4a5a96'); el(-8, -114, 9, 9, '#b8443f'); el(9, -113, 9, 9, '#d9a441'); },
+  chair() { box(-22, -110, 8, 110, WOOD3); box(-22, -52, 48, 9, WOOD2); box(16, -46, 8, 46, WOOD3); box(-20, -104, 6, 44, WOOD2); },
+  sofa() { rr(-120, -110, 240, 84, 26, '#7c3f5e'); rr(-134, -76, 40, 66, 14, '#93506f'); rr(94, -76, 40, 66, 14, '#93506f'); rr(-94, -58, 92, 34, 10, '#a86484'); rr(2, -58, 92, 34, 10, '#a86484'); box(-116, -12, 14, 12, WOOD3); box(102, -12, 14, 12, WOOD3); },
+  fireplace() { box(-92, -170, 184, 170, '#8d4a42'); for (let r = 0; r < 8; r++) for (let i = 0; i < 5; i++) c.strokeRect(-92 + i * 40 - (r % 2) * 14 + 6, -168 + r * 21, 36, 18); box(-58, -108, 116, 108, '#160d22'); box(-106, -182, 212, 16, WOOD3); pt('M-34 0L34-14M-34-14L34 0', null, '#6b3f3a', 12); pt('M-26-10Q-30-50-6-72Q-4-48 8-54Q26-34 22-10Z', '#e0702c', null); pt('M-12-10Q-14-32 2-44Q12-26 10-10Z', '#ffd166', null); },
+  tub() { box(-104, -250, 208, 8, '#d9a441', INK, 2); rr(-96, -70, 192, 58, 26, '#efe6d4'); [-70, 60].forEach(x => el(x, -6, 9, 8, '#d9a441')); pt('M-100-244Q-20-232 34-244Q28-120 40-34Q-10-26-52-34Q-80-26-100-34Z', '#5b8f96'); for (let i = 0; i < 4; i++) ln(-78 + i * 30, -238, -80 + i * 31, -36, '#477780', 4); },
+  sink() { box(-10, -80, 20, 80, '#efe6d4'); rr(-44, -100, 88, 30, 12, '#efe6d4'); box(-6, -118, 12, 20, '#8b98a5'); rr(-36, -220, 72, 84, 36, '#8fb7c4'); pt('M-18-154L16-200', null, '#cfe4ea', 5); },
+  basket() { pt('M-44-64H44L34 0H-34Z', '#b88b5c'); for (let i = 0; i < 4; i++) ln(-40, -52 + i * 15, 40, -52 + i * 15, '#8f6a43', 3); pt('M-44-64Q-30-92-4-78Q20-98 44-64Z', '#6f8fa3'); },
+  washer() { rr(-50, -108, 100, 104, 8, '#dcd8cf'); el(0, -50, 32, 32, '#6f8fa3'); el(0, -50, 22, 22, '#2c3c58'); knob(-32, -94); knob(-16, -94); box(10, -99, 28, 10, '#2f6b63', INK, 2); },
+  boiler() { rr(-70, -210, 140, 200, 40, '#7a4a3a'); el(0, -146, 24, 24, '#efe6d4'); ln(0, -146, 14, -158, '#b8443f', 3); rr(-34, -92, 68, 56, 8, '#160d22'); for (let i = 0; i < 4; i++) box(-28 + i * 16, -86, 8, 44, '#e0702c', null); box(-52, -330, 24, 124, '#5e3a32'); box(28, -400, 24, 194, '#5e3a32'); },
+  barrel() { pt('M-44-116Q-60-58-44 0H44Q60-58 44-116Z', '#8a5a3c'); ln(-52, -86, 52, -86, '#54505e', 8); ln(-52, -30, 52, -30, '#54505e', 8); ln(-16, -114, -20, -2, WOOD3, 2); ln(16, -114, 20, -2, WOOD3, 2); el(0, -116, 44, 9, '#5e3b2c'); },
+  machine() { legs(-70, 140, 78, '#2c2a3c'); box(-80, -88, 160, 12, WOOD2); pt('M-46-88V-104H26V-140H-40V-158H52V-88Z', '#2c2a3c'); el(54, -140, 13, 13, '#d9a441'); ln(-36, -140, -36, -96, '#cfd6dc', 3); pt('M-76-88Q-60-60-76-40L-30-30Q-20-60-30-88Z', '#b8443f'); box(-6, -176, 14, 18, '#b8443f'); },
+  mannequin() { box(-4, -90, 8, 84, WOOD3); pt('M-30 0L0-16L30 0', null, WOOD3, 7); pt('M-34-200Q0-222 34-200Q44-168 24-140Q38-110 32-88H-32Q-38-110-24-140Q-44-168-34-200Z', '#c9a98a'); box(-9, -232, 18, 22, '#c9a98a'); pt('M-30-196L20-90', null, '#d9a441', 6); },
+  curtain() { box(-84, -330, 168, 10, '#d9a441', INK, 2); box(-58, -316, 116, 190, '#26406b'); el(16, -258, 24, 24, '#f4ecc8', null); ln(0, -316, 0, -126, WOOD3, 6); ln(-58, -226, 58, -226, WOOD3, 6); pt('M-80-320H-26Q-40-160-28 0H-82Q-72-160-80-320Z', '#8e2f38'); pt('M80-320H26Q40-160 28 0H82Q72-160 80-320Z', '#8e2f38'); [-64, -48, 48, 64].forEach(x => ln(x, -312, x, -8, '#6d2230', 4)); },
+  window() { box(-52, -310, 104, 140, '#26406b'); el(14, -270, 20, 20, '#f4ecc8', null); [[-30, -290], [-20, -210], [34, -200]].forEach(p => el(p[0], p[1], 2, 2, '#fff', null)); ln(0, -310, 0, -170, WOOD2, 6); ln(-52, -240, 52, -240, WOOD2, 6); box(-62, -172, 124, 12, WOOD2); },
+  picture() { box(-34, -290, 68, 82, '#d9a441'); box(-26, -282, 52, 66, '#2f4b52', INK, 2); el(0, -252, 13, 15, '#e6b595', INK, 2); pt('M-22-218Q0-250 22-218Z', '#7c3f5e', INK, 2); },
+  picture2() { rr(-44, -280, 88, 62, 30, '#d9a441'); rr(-36, -272, 72, 46, 23, '#6f9a86', INK, 2); pt('M-28-232L-6-258L8-242L18-250L30-232Z', '#3e6b5b', null); },
+  clock() { box(-26, -226, 52, 220, WOOD); pt('M-34-226Q0-262 34-226Z', WOOD2); el(0, -194, 20, 20, '#efe6d4'); ln(0, -194, 0, -208); ln(0, -194, 3, -206); box(-15, -160, 30, 100, '#2a1826', INK, 2); ln(0, -158, 5, -96, '#d9a441', 3); el(6, -90, 9, 9, '#d9a441', INK, 2); },
+  plant() { pt('M-20-38H20L14 0H-14Z', '#b8643f'); for (const [x, y] of [[-34, -96], [-14, -126], [12, -124], [34, -92], [0, -92]]) pt(`M0-38Q${x * 1.3}-70 ${x} ${y}Q${x * .2}-80 0-38Z`, '#3e7a5b', INK, 2); },
+  rocker() { pt('M-50-8Q0 14 54-10', null, WOOD3, 8); box(-30, -50, 58, 10, WOOD2); ln(-28, -46, -42, -130, WOOD3, 9); ln(-24, -6, -26, -46, WOOD3, 7); ln(24, -6, 24, -46, WOOD3, 7); ln(-34, -84, 26, -80, WOOD2, 7); },
+  dollhouse() { box(-70, -120, 140, 120, '#c98a9a'); pt('M-82-120L0-184L82-120Z', '#7c3f5e'); [[-48, -104], [14, -104], [-48, -52], [14, -52]].forEach((p, i) => box(p[0], p[1], 36, 34, i == 1 ? '#ffd166' : '#2a1826', INK, 2)); box(-10, -34, 20, 34, '#4a5a96', INK, 2); },
+  shelf() { box(-90, -196, 180, 10, WOOD2); el(-60, -210, 14, 14, '#b8443f'); box(-30, -224, 26, 28, '#4a5a96'); pt('M14-196L30-232L46-196Z', '#d9a441'); box(62, -218, 18, 22, '#6fae7a'); },
+  emptyshelf() { box(-60, -206, 120, 12, WOOD2); pt('M-44-194V-172M44-194V-172', null, WOOD3, 6); pt('M-22-208Q0-216 22-208', null, '#8a7c90', 2); box(-36, -192, 72, 18, '#d9a441', INK, 2); c.fillStyle = INK; c.font = '700 13px Mali,cursive'; c.textAlign = 'center'; c.fillText('Mr. Lollop', 0, -178); },
+  line() { ln(-150, -280, 150, -268, '#cdbf9f', 3); [['#b8443f', -110], ['#efe6d4', -40], ['#4a5a96', 40], ['#d9a441', 100]].forEach(([k, x]) => pt(`M${x - 24}-276H${x + 26}L${x + 22}-196H${x - 20}Z`, k)); },
+  trunk() { box(-74, -64, 148, 64, '#4d3540'); pt('M-78-64Q-78-108 0-108Q78-108 78-64Z', '#65434a'); [-48, 40].forEach(x => box(x, -104, 10, 104, '#d9a441', INK, 2)); rr(-13, -74, 26, 26, 5, '#d9a441'); el(0, -62, 4, 5, INK, null); },
+  piano() { box(-92, -132, 184, 132, '#3a2233'); box(-100, -80, 200, 14, '#efe6d4'); for (let i = 0; i < 13; i++) box(-92 + i * 15, -80, 7, 8, INK, null); box(-100, -142, 200, 12, WOOD3); box(-40, -122, 80, 34, '#efe6d4', INK, 2); },
+  mbox() { legs(-44, 88, 66, WOOD3); box(-52, -76, 104, 12, WOOD2); box(-32, -106, 64, 30, '#2f6b63'); pt('M-32-106L-38-140H26L32-106Z', '#d9a441'); el(0, -91, 6, 6, '#b8443f'); },
+  frame() { box(-66, -300, 132, 112, '#d9a441'); box(-54, -288, 108, 88, '#2a1826', INK, 2); c.setLineDash([6, 6]); ln(0, -288, 0, -200, '#8a7c90', 2); ln(-54, -244, 54, -244, '#8a7c90', 2); c.setLineDash([]); },
+  fusebox() { box(-34, -230, 68, 86, '#5d6873'); box(-24, -220, 48, 40, '#2a2f3c', INK, 2); [-14, 0, 14].forEach(x => el(x, -200, 5, 9, '#d9a441', INK, 2)); pt('M4-174L-8-158H4L-4-148', null, '#ffd166', 4); ln(0, -230, 0, -400, '#5d6873', 7); },
+  door() { box(-54, -230, 108, 230, '#2f4b52'); box(-40, -214, 80, 74, '#26406b'); ln(0, -214, 0, -140); box(-40, -120, 80, 98, '#3b5e66', INK, 2); knob(38, -110); },
+  rug() { el(0, 9, 150, 11, '#8e2f38', INK, 2); el(0, 9, 112, 6, '#d9a441', null); },
+  up() { box(-66, -250, 132, 250, '#1d1229'); for (let i = 0; i < 7; i++) box(-60 + i * 17, -22 - i * 30, 126 - i * 17 - 6, 30, i % 2 ? WOOD2 : WOOD, INK, 2); pt('M-66 0V-250H66V0', null, WOOD3, 11); },
+  down() { box(-66, -250, 132, 250, '#1d1229'); for (let i = 0; i < 4; i++) box(-60, -28 + i * 0, 120, 28, WOOD, INK, 2); pt('M-60-28L-20-28L60 0H-60Z', '#0d0714'); ln(-54, -110, 54, -50, WOOD2, 8); [-40, -10, 20, 48].forEach(x => ln(x, -102 + (x + 40) * .55, x, -30 + (x + 40) * .28, WOOD2, 5)); pt('M-66 0V-250H66V0', null, WOOD3, 11); }
+};
+
+// Room wall, skirting and floor, baked once per room into its own picture
+function drawRoom(r, W, H) {
+  c.fillStyle = r.wall; c.fillRect(0, 0, W, H);
+  c.strokeStyle = r.wall2; c.fillStyle = r.wall2; c.lineWidth = 3;
+  if (r.pat === 'stripe') for (let x = 14; x < W; x += 44) c.fillRect(x, 0, 16, H);
+  if (r.pat === 'dot') for (let y = 24, k = 0; y < H; y += 38, k++) for (let x = 20 + (k % 2) * 26; x < W; x += 52) { c.beginPath(); c.arc(x, y, 5, 0, TAU); c.fill(); }
+  if (r.pat === 'leaf') for (let y = 30, k = 0; y < H; y += 54, k++) for (let x = 24 + (k % 2) * 34; x < W; x += 68) { c.beginPath(); c.ellipse(x, y, 5, 13, .7, 0, TAU); c.ellipse(x + 13, y, 5, 13, -.7, 0, TAU); c.fill(); }
+  if (r.pat === 'tile') { for (let x = 0; x < W; x += 40) c.strokeRect(x, H - 200, 40, 40), c.strokeRect(x, H - 160, 40, 40), c.strokeRect(x, H - 120, 40, 40), c.strokeRect(x, H - 80, 40, 40), c.strokeRect(x, H - 40, 40, 40); }
+  if (r.pat === 'brick') for (let y = 0, k = 0; y < H; y += 26, k++) for (let x = -(k % 2) * 34; x < W; x += 68) c.strokeRect(x, y, 68, 26);
+  if (r.pat === 'plank') { for (let x = 0; x < W; x += 58) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); } c.lineWidth = 20; c.strokeStyle = WOOD3; c.beginPath(); for (let x = 120; x < W; x += 260) { c.moveTo(x, 0); c.lineTo(x, H); } c.stroke(); }
+  if (r.pat !== 'brick' && r.pat !== 'plank') { box(-5, H - 24, W + 10, 28, WOOD3); box(-5, -5, W + 10, 16, WOOD3); }
+  for (const p of r.props) if (p.t !== 'lamp' && F[p.t]) { c.save(); c.translate(p.x - r.x, H); c.lineJoin = 'round'; F[p.t](); c.restore(); }
+}
+function lampArt(on, dead) {
+  box(-3, -150, 6, 146, '#d9a441', INK, 2); el(0, -4, 24, 6, WOOD3); pt('M-34-146L-20-196H20L34-146Z', on ? '#ffe9a8' : dead ? '#4a4152' : '#a8764a'); ln(14, -146, 14, -126, '#d9a441', 2);
+}
+function creakArt() { box(-40, 0, 80, 11, '#a0735a', INK, 2); pt('M-26 3L-6 8L8 2L28 8', null, INK, 2); }
+
+// ---------- Coco, 9 ----------
+function coco(o) { // o: ph walk phase, mv moving, tip, dir
+  c.save(); c.scale(o.dir || 1, 1); c.lineJoin = c.lineCap = 'round';
+  const s = o.mv ? Math.sin(o.ph) : 0, b = o.mv ? Math.abs(Math.cos(o.ph)) * 3 : Math.sin(o.t * 2) * 1; c.translate(0, -b); const low = o.tip ? 7 : 0;
+  for (const k of [-1, 1]) { const f = s * k * 15; ln(k * 6, -38 + low, k * 6 + f, -8 + b, INK, 17); ln(k * 6, -38 + low, k * 6 + f, -8 + b, k > 0 ? '#e58a3a' : '#c06f2c', 12); rr(k * 6 + f - 8, -11 + b, 22, 11, 6, '#8fc0b3', INK, 2.5); }
+  c.translate(0, low); if (o.tip) c.rotate(.09);
+  ln(-8, -66, -14 - s * 9, -46, INK, 14); ln(-8, -66, -14 - s * 9, -46, '#2f6b63', 9);
+  pt('M-15-72Q0-80 15-72L19-32Q0-26-19-32Z', '#f2e4c8'); for (let i = 0; i < 3; i++) ln(-15 - i, -62 + i * 10, 15 + i, -62 + i * 10, '#e58a3a', 4.5); pt('M-15-72Q-8-76-4-74L-8-30L-19-32ZM15-72Q12-75 9-75L13-30L19-32Z', '#2f6b63');
+  // hair, face
+  const H = '#c8502a'; [[-18, -100], [-22, -86], [-14, -114], [0, -121], [14, -117], [21, -104], [-16, -74]].forEach(p => el(p[0], p[1], 13, 13, H, INK, 3)); el(0, -98, 20, 22, H, null);
+  el(4, -93, 19, 19, '#f3c7a0'); [[0, -113], [13, -110], [-9, -108]].forEach(p => el(p[0], p[1], 9, 8, H, null)); pt('M-15-104Q-8-120 6-121M10-119Q20-116 21-106', null, INK, 2.5);
+  const w = o.scared ? 1.35 : 1; el(9, -93, 3.6 * w, 4.6 * w, '#fff', INK, 1.5); el(-3, -93, 3.6 * w, 4.6 * w, '#fff', INK, 1.5); el(10.5, -92.5, 1.9, 2.5, INK, null); el(-1.5, -92.5, 1.9, 2.5, INK, null);
+  [[-6, -85], [-2, -83], [14, -85]].forEach(p => el(p[0], p[1], 1.2, 1.2, '#c97f55', null)); if (o.scared) el(4, -81, 3, 4, '#7a2734', INK, 1.5); else pt('M0-82Q4-79 9-82', null, INK, 2);
+  pt('M-10-70Q4-60 14-70', null, '#ffd166', 2.5); // earplugs on a cord
+  // lantern
+  ln(8, -64, 27, -52, INK, 14); ln(8, -64, 27, -52, '#2f6b63', 9); el(29, -51, 5, 5, '#f3c7a0', INK, 2); ln(30, -47, 30, -40, INK, 2.5); rr(22, -40, 17, 21, 4, '#ffe08a', INK, 2.5); box(20, -42, 21, 5, '#d9a441', INK, 2); box(20, -21, 21, 5, '#d9a441', INK, 2);
+  c.restore();
+}
+
+// ---------- Mr. Lollop: green corduroy, one button eye, red thread ----------
+const CORD = '#6f8a58', CORD2 = '#5a7348', CREAM = '#d8c9a3', RED = '#c22f35';
+function stitches(x1, y1, x2, y2, n, col = RED) { const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), nx = -dy / L * 5, ny = dx / L * 5; ln(x1, y1, x2, y2, col, 2); for (let i = 0; i <= n; i++) { const x = x1 + dx * i / n, y = y1 + dy * i / n; ln(x - nx, y - ny, x + nx, y + ny, col, 2.5); } }
+function lollop(o) { // o: hop 0..1, t, dir, reach 0..1, eyes(only), sing
+  c.save(); c.scale(o.dir || 1, 1); c.lineJoin = c.lineCap = 'round';
+  const h = o.hop || 0, sq = 1 + (h > 0 ? h * .07 : -.03); c.translate(0, -h * 46); c.scale(1 / sq, sq); const hx = 8 + (o.reach || 0) * 16, hy = -168 + Math.sin(o.t * 1.7) * 2 + (o.reach || 0) * 8, tilt = Math.sin(o.t * .8) * .06 + (o.listen ? -.22 : 0);
+  if (!o.eyes) {
+    for (const k of [-1, 1]) { const lx = k * 24 - h * 20; pt(`M${k * 18}-62Q${lx - 14}-34 ${lx}-12`, null, INK, 30); pt(`M${k * 18}-62Q${lx - 14}-34 ${lx}-12`, null, k < 0 ? CORD2 : CORD, 24); c.save(); c.translate(lx + 13, -9); c.rotate(h * .6); el(0, 0, 32, 12, k < 0 ? CORD2 : CORD); c.restore(); }
+    const arm = (k, col) => { const r = o.reach || 0, sw = Math.sin(o.t * 2.1 + k) * 5, ex = k * 34 + r * 74 + sw, ey = -52 - r * 66 - h * 22; pt(`M${k * 26}-124Q${k * 58 + r * 20} ${-88 - r * 30} ${ex} ${ey}`, null, INK, 23); pt(`M${k * 26}-124Q${k * 58 + r * 20} ${-88 - r * 30} ${ex} ${ey}`, null, col, 17); el(ex, ey + 4, 13, 14, col); for (let i = -1; i < 2; i++) ln(ex + i * 7, ey + 12, ex + i * 9 + r * 5, ey + 23, '#cfd6dc', 2.5); };
+    arm(-1, CORD2);
+    pt('M-34-126Q0-146 34-126Q56-84 42-48Q0-30-42-48Q-56-84-34-126Z', CORD); for (let i = -3; i < 4; i++) ln(i * 11, -128 + Math.abs(i) * 3, i * 13, -44 - Math.abs(i) * 2, CORD2, 2);
+    pt('M-36-124Q-22-134-14-132L-12-46Q-28-40-42-48Q-54-84-36-124ZM36-124Q22-134 16-132L22-46Q32-42 42-48Q54-84 36-124Z', '#a8763a'); box(-38, -78, 18, 17, '#4a5a96', INK, 2);
+    pt('M6-110Q-10-124-6-104Q-4-96 6-88Q16-96 18-104Q22-124 6-110Z', '#1a0d18', RED, 2.5); stitches(5, -82, 4, -48, 5);
+    arm(1, CORD);
+    pt('M0-134L-22-146V-122ZM0-134L22-146V-122Z', RED); el(0, -134, 6, 6, RED);
+  }
+  c.translate(hx, hy); c.rotate(tilt);
+  if (!o.eyes) {
+    const fl = h * .5 + Math.sin(o.t * 2) * .04; const ear = (x, r, bend) => { c.save(); c.translate(x, -28); c.rotate(r); if (bend) { pt('M-11 6Q-18-40-8-56Q24-74 38-34Q28-30 14-40Q12-10 11 6Z', CORD); pt('M-4 2Q-8-36 0-46Q16-54 24-42', null, '#c78f85', 5); stitches(-10, -44, 12, -40, 3); } else { pt('M-12 6Q-20-60 0-92Q20-58 12 6Z', CORD); pt('M-5 0Q-10-50 0-74Q10-48 5 0Z', '#c78f85', null); } c.restore(); };
+    ear(-16, -.16 - fl + (o.listen ? .2 : 0), false); ear(17, .22 + fl * .6, true);
+    el(0, 0, 41, 35, CORD); for (let i = -3; i < 4; i++) ln(i * 11, -30 + Math.abs(i) * 5, i * 12, -14, CORD2, 2); el(8, 14, 26, 17, CREAM); el(9, 4, 6, 4.5, '#3a2233');
+    const m = o.sing || 0; if (m > .05) { el(9, 18, 15, 3 + m * 9, '#1a0d18', INK, 2); for (let i = -2; i < 3; i++) ln(9 + i * 5, 16 - m * 6, 9 + i * 5, 20 + m * 2, '#cfd6dc', 1.6); } else { pt('M-10 14Q9 27 28 13', null, INK, 2.5); for (let i = 0; i < 5; i++) ln(-7 + i * 8, 13 + (2 - Math.abs(i - 2)) * 2, -7 + i * 8, 21 + (2 - Math.abs(i - 2)) * 2, RED, 2); }
+    box(-34, -4, 16, 15, '#86506f', INK, 2); ln(19, -14, 31, -2, INK, 4); ln(31, -14, 19, -2, INK, 4);
+  }
+  const col = o.mad ? '#ff4a3d' : '#ffd166'; if (o.eyes) { const g = c.createRadialGradient(-7, -9, 2, -7, -9, 30); g.addColorStop(0, col); g.addColorStop(1, 'rgba(255,120,40,0)'); c.fillStyle = g; c.globalAlpha = .75; c.fillRect(-40, -42, 66, 66); c.globalAlpha = 1; }
+  el(-7, -9, 10, 10, col, INK, 2.5); [[-10, -12], [-4, -12], [-10, -6], [-4, -6]].forEach(p => el(p[0], p[1], 1.8, 1.8, INK, null));
+  c.restore();
+}
+function lollopToy(t) { c.save(); c.scale(.3, .3); lollop({ t: 0, hop: 0, dir: 1 }); c.restore(); }
+function thimble(t, dir) { c.save(); c.scale(dir, 1); c.translate(0, -Math.abs(Math.sin(t * 9)) * 5); c.lineJoin = 'round'; el(-6, -4, 11, 5, '#b7a7c4', INK, 2); el(6, -4, 11, 5, '#b7a7c4', INK, 2); el(0, -20, 16, 16, '#b7a7c4', INK, 2.5); el(-5, -44, 4.5, 15, '#b7a7c4', INK, 2, -.2); el(7, -43, 4.5, 14, '#b7a7c4', INK, 2, .3); el(7, -23, 4.5, 4.5, '#ff6b57', INK, 2); const a = Math.cos(t * 9); ln(-16, -20, -25, -20, '#d9a441', 4); el(-29, -20, 3, 8 * Math.abs(a) + 2, '#d9a441', INK, 2); c.restore(); }
+
+// The face that fills the screen when he catches you
+function scareFace(W, H, k, t, calm) {
+  const g = c.createRadialGradient(W / 2, H / 2, 60, W / 2, H / 2, W * .7); g.addColorStop(0, '#6b1420'); g.addColorStop(1, '#0a0410'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  const j = calm ? 0 : 16 * (1 - Math.min(1, k * .6)), S = .35 + Math.min(1, k * 7) * 1.05 + k * .12;
+  c.save(); c.translate(W / 2 + (Math.random() - .5) * j, H / 2 + 20 + (Math.random() - .5) * j); c.scale(S, S); c.rotate(calm ? 0 : Math.sin(t * 38) * .035); c.lineJoin = c.lineCap = 'round';
+  pt('M-120-170Q-190-420-90-470Q-30-380-60-190Z', CORD, INK, 7); pt('M-112-200Q-150-350-100-410Q-70-340-80-200Z', '#c78f85', null); pt('M60-190Q80-400 190-380Q290-330 250-210Q210-280 170-290Q150-220 125-170Z', CORD, INK, 7); stitches(96, -330, 176, -292, 5);
+  el(0, 0, 262, 235, CORD, INK, 8); for (let i = -7; i < 8; i++) { const y = Math.sqrt(1 - (i / 8.4) ** 2) * 228; ln(i * 32, -y, i * 32, -y + 90 + (i % 2) * 24, CORD2, 6); }
+  const m = Math.min(1, k * 5); el(0, 92, 176, 40 + m * 112, '#12060f', INK, 8);
+  c.save(); c.beginPath(); c.ellipse(0, 92, 172, 36 + m * 112, 0, 0, TAU); c.clip();
+  box(-64, 60, 128, 62, '#d9a441', INK, 5); for (let i = 0; i < 26; i++) el(-54 + (i % 7) * 18, 60 + ((i * 17 + t * 190) % 62), 4, 4, '#6b3f1a', null);
+  for (let i = -8; i < 9; i++) { const x = i * 21, y = Math.sqrt(1 - (i / 8.6) ** 2) * (36 + m * 112), L = 54 + (i * i * 7) % 20; ln(x, 92 - y, x + 3, 92 - y + L, '#e6ecf0', 7); el(x, 92 - y + 3, 8, 8, ['#b8443f', '#d9a441', '#4a5a96'][(i + 9) % 3], INK, 2); ln(x + 8, 92 + y, x + 5, 92 + y - L * .8, '#e6ecf0', 7); }
+  c.restore();
+  for (let i = 0; i < 6; i++) { const x = -140 + i * 56; pt(`M${x} ${30 - m * 40}Q${x + Math.sin(t * 22 + i) * 26} 90 ${x + 12} ${150 + m * 40}`, null, RED, 4); }
+  el(0, -22, 26, 18, '#3a2233', INK, 5); el(-102, -76, 66, 66, '#ff4a3d', INK, 8); el(-102, -76, 50, 50, '#c22f35', INK, 3); [[-118, -92], [-86, -92], [-118, -60], [-86, -60]].forEach(p => el(p[0], p[1], 9, 9, INK, null)); el(-128, -104, 13, 8, '#ffd6cc', null, 0, -.7);
+  ln(66, -116, 142, -44, INK, 20); ln(142, -116, 66, -44, INK, 20); stitches(52, -132, 158, -132, 6); box(-226, 6, 62, 58, '#86506f', INK, 5); stitches(-226, 6, -164, 6, 4, '#ffd166');
+  c.restore();
+}
+// ---------- the words ----------
+const N = 'Coco', L = 'Mr. Lollop', GG = 'Grandma Gloria', S = 'Uncle Sid';
+const NIGHTS = [
+  { title: 'The Empty Shelf', items: ['Brass Drum', 'Music Comb', 'Tiny Crank'], word: 'music-box parts', dest: 'mbox', destName: 'the music box in the sitting room',
+    intro: [[N, 'Midnight. Grandma Gloria and Grandpa Gus are snoring. That is why I sleep in earplugs.'], [N, 'Wait. The old green rabbit was on that shelf when I went to bed. Where did he go?'], [L, 'Hush-a-bye... lollop-a-bye... who is still awake?'], [N, 'His song put everybody to sleep. Everybody except me, because of my earplugs!'], [N, 'The big music box downstairs could sing HIM to sleep. I have to find its three missing parts. I should look for red thread. He leaves it on everything he hides.']],
+    out: [[N, 'Turn the crank... there. It works!'], [L, 'So... sleepy... Is Sid... coming back?'], [N, 'Sid? That is my UNCLE. Why does a toy rabbit know Uncle Sid?']] },
+  { title: 'The Lights Go Out', items: ['Photo Corner', 'Photo Corner', 'Photo Corner', 'Photo Corner'], word: 'photo pieces', dest: 'frame', destName: 'the empty frame in the front hall',
+    intro: [[N, 'He was back on his shelf this morning. Now it is midnight again, and he is gone again.'], [L, 'No lamps tonight, little one. I bit the wires.'], [N, 'I need a fuse for the box in the boiler room, or I have no lights at all.'], [N, 'And somebody tore up the photo in the front hall. If I fix it, maybe I will find out who he is.'], [L, 'I brought my babies. The Thimbles. Tiptoe past them, or they will scream for me.']],
+    out: [[N, 'It is a little boy hugging a green rabbit. The back says: Sid, age six, and his best friend, Mr. Lollop.'], [L, 'He put me in the trunk. He said he would come back. I counted eleven thousand nights.'], [N, 'You are not hungry. You are lonely.']] },
+  { title: 'Eleven Thousand Nights', items: ['Red Thread', 'Silver Needle', 'Felt Heart'], word: 'mending things', dest: 'trunk', destName: 'the trunk in the attic playroom',
+    intro: [[N, 'Last night. Mum is picking me up tomorrow, and I am not leaving him like this.'], [N, 'There is a hole in his chest where his heart should be. I need a needle, red thread and a new felt heart.'], [L, 'Children say they will stay. Then they grow. YOU will not grow. You will be a toy, and you will STAY.'], [N, 'Okay. Find everything first. Be brave second.']], out: [] }
+];
+const LETTERS = [
+  'Dear Mr. Lollop, Mum says I am too big for you now. I am NOT. I am only seven. Love, Sid',
+  'Dear Mr. Lollop, Lila says you walked last night. I said toys cannot walk. But there was red thread on the stairs. Love, Sid',
+  'Dear Mr. Lollop, you sang and Mum and Dad would not wake up. Lila cried. Please do not sing that song any more. Sid',
+  'Dear Mr. Lollop, I am sorry about the trunk. I took your heart out so you would sleep and not be sad. I will come back when I am brave. Sid',
+  'Dear Mr. Lollop, I am eleven and I am still not brave. When I grow up I will look after toys at night, so nobody has to be scared of them. I promise. Your friend, Sid'
+];
+const ENDINGS = {
+  lock: { name: 'The Empty Trunk', col: '#c22f35', lines: [[N, 'I am sorry. In you go. Click.'], [GG, 'All packed, dear? Here is your bag. Goodness, it is heavy.'], [N, 'My bag was not heavy yesterday.'], [L, 'Hush-a-bye... lollop-a-bye... I like your house better.']] },
+  sew: { name: 'One Good Heart', col: '#d9a441', lines: [[N, 'Hold still. This will only take four stitches.'], [L, 'It is warm. I forgot warm.'], [GG, 'Oh! You mended old Lollop. I sewed him myself, you know, for your Uncle Sid.'], [L, 'Did he... ever write to me?'], [N, 'I do not know. Maybe I missed something in this house.']] },
+  best: { name: 'Sid Comes Back', col: '#6fae7a', lines: [[N, 'Hold still. Four stitches. And I have five letters for you. They are all from Sid.'], [L, 'He wrote to me. He wrote FIVE times.'], [S, 'Hello, Lollop. I got brave. It took a while. I look after toys at night now, like I promised.'], [L, 'You grew.'], [S, 'I did. But I came back. Do you want to come to work with me? It is a toy workshop. There is a very bossy wind-up captain you should meet.'], [N, 'And that is how Uncle Sid got his best friend back.']] }
+};
+// ---------- the house, Coco, Mr. Lollop and the rules ----------
+const $ = id => document.getElementById(id);
+const cv = $('game'), main = cv.getContext('2d'), W = 960, H = 540, RH = 360, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
+const FY = [460, 930, 1400, 1870]; // floor line of boiler room, ground floor, upstairs, attic
+const FNAME = ['the basement', 'downstairs', 'upstairs', 'the attic'];
+const KEY = { wardrobe: 'Wardrobe', bed: 'Under the bed', curtain: 'Curtain', toybox: 'Toy box', table: 'Under the table', barrel: 'Barrel', basket: 'Laundry basket', cabinet: 'Cupboard', boxes: 'Boxes', fridge: 'Fridge', dresser: 'Drawers', desk: 'Desk', bookcase: 'Bookshelf', stove: 'Oven', sofa: 'Sofa', piano: 'Piano', trunk: 'Trunk', sink: 'Sink', washer: 'Washer', fireplace: 'Fireplace', clock: 'Clock', dollhouse: "Doll's house", counter: 'Cupboard', chair: 'Armchair', boiler: 'Boiler', machine: 'Sewing machine', tub: 'Bath', mannequin: 'Dummy', plant: 'Pot plant', shelf: 'Shelf', rocker: 'Rocking chair' };
+const HIDES = ['wardrobe', 'bed', 'curtain', 'toybox', 'table', 'barrel'];
+const WID = { wardrobe: 144, bed: 240, bigbed: 320, curtain: 168, toybox: 124, table: 224, barrel: 110 };
+
+const ROOMS = [];
+function room(f, x, w, name, wall, wall2, pat, props) {
+  ROOMS.push({ f, x, w, name, wall, wall2, pat, props: props.map(([t, px]) => ({ t, x: x + px, f })) });
+}
+room(3, 0, 800, 'Attic Playroom', '#5c4050', '#4d3442', 'plank', [['up', 110], ['toybox', 260], ['dollhouse', 390], ['window', 500], ['rocker', 505], ['trunk', 640], ['lamp', 745]]);
+room(3, 800, 800, "Grandma's Sewing Room", '#3f5a50', '#365046', 'dot', [['mannequin', 100], ['shelf', 260], ['machine', 250], ['lamp', 390], ['wardrobe', 510], ['basket', 640], ['boxes', 735]]);
+room(3, 1600, 800, 'Lumber Loft', '#574355', '#483748', 'plank', [['boxes', 110], ['window', 260], ['barrel', 270], ['rocker', 420], ['mannequin', 540], ['dresser', 680]]);
+room(2, 0, 480, 'Bathroom', '#4f7a82', '#69939a', 'tile', [['tub', 140], ['sink', 300], ['basket', 410]]);
+room(2, 480, 720, 'Your Bedroom', '#4a5585', '#525e90', 'stripe', [['bed', 140], ['lamp', 300], ['curtain', 430], ['emptyshelf', 570], ['toybox', 650]]);
+room(2, 1200, 560, 'Upstairs Hall', '#7d4a5c', '#8a5467', 'leaf', [['down', 90], ['clock', 215], ['picture', 300], ['up', 420]]);
+room(2, 1760, 640, "Grandma and Grandpa's Room", '#6a5478', '#756087', 'dot', [['dresser', 90], ['picture2', 90], ['bigbed', 320], ['wardrobe', 540]]);
+room(1, 0, 700, 'Kitchen', '#8a7a3e', '#968646', 'tile', [['fridge', 80], ['stove', 205], ['counter', 390], ['shelf', 390], ['table', 570]]);
+room(1, 700, 620, 'Dining Room', '#7c3f46', '#88484f', 'stripe', [['cabinet', 110], ['table', 330], ['lamp', 470], ['chair', 560]]);
+room(1, 1320, 480, 'Front Hall', '#3f6660', '#487069', 'leaf', [['down', 90], ['up', 250], ['frame', 370], ['door', 370]]);
+room(1, 1800, 600, 'Sitting Room', '#8b5a3a', '#976442', 'leaf', [['fireplace', 120], ['picture2', 120], ['piano', 330], ['mbox', 520], ['curtain', 330]]);
+room(1, 2400, 500, 'Study', '#4c4470', '#564e7c', 'stripe', [['bookcase', 90], ['desk', 260], ['picture', 260], ['curtain', 410]]);
+room(0, 0, 800, 'Laundry', '#56646c', '#47545c', 'brick', [['washer', 100], ['line', 340], ['basket', 270], ['sink', 440], ['barrel', 600], ['boxes', 725]]);
+room(0, 800, 540, 'Cellar Store', '#5e4a44', '#4d3b36', 'brick', [['barrel', 90], ['shelf', 250], ['boxes', 250], ['wardrobe', 420]]);
+room(0, 1340, 460, 'Cellar Stairs', '#4f4a5e', '#413c4f', 'brick', [['lamp', 250], ['up', 110], ['boxes', 370]]);
+room(0, 1800, 600, 'Boiler Room', '#6a3f34', '#57322a', 'brick', [['fusebox', 90], ['boiler', 300], ['barrel', 500]]);
+const SPAN = [0, 1, 2, 3].map(f => { const r = ROOMS.filter(r => r.f === f); return [Math.min(...r.map(r => r.x)), Math.max(...r.map(r => r.x + r.w))]; });
+const findProp = (f, t, x) => ROOMS.filter(r => r.f === f).flatMap(r => r.props).filter(p => p.t === t).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
+const STAIRS = []; // [prop, floor it leads to]
+const link = (f1, x1, f2, x2) => { const a = findProp(f1, 'up', x1), b = findProp(f2, f2 === 3 ? 'up' : 'down', x2); a.to = b; b.to = a; STAIRS.push(a, b); };
+link(0, 1450, 1, 1410); link(1, 1570, 2, 1290); link(2, 1620, 3, 110);
+findProp(3, 'up', 110).t = 'down';
+const door = findProp(1, 'door', 1690); // the frame hangs over the front door
+const roomOf = (f, x) => ROOMS.find(r => r.f === f && x >= r.x && x < r.x + r.w) || ROOMS.find(r => r.f === f);
+
+// ---------- state ----------
+let G = null, state = 'menu', night = 0, diff = 'Normal', talkQ = [], talkDone = null, keys = {}, camX = 0, camY = 0, toastT = 0, T = 0;
+const DIFF = { Easy: { walk: 68, chase: 172, hear: .75, see: 270, shrink: 2 }, Normal: { walk: 88, chase: 205, hear: 1, see: 340, shrink: 4 }, Hard: { walk: 108, chase: 232, hear: 1.3, see: 420, shrink: 7 } };
+let save = { unlocked: 0, letters: [], endings: [] };
+try { save = Object.assign(save, JSON.parse(localStorage.getItem('lollop_v1') || '{}')); } catch (e) {}
+const persist = () => { try { localStorage.setItem('lollop_v1', JSON.stringify(save)); } catch (e) {} };
+
+function newNight(n) {
+  night = n; const D = DIFF[diff], N_ = NIGHTS[n];
+  for (const r of ROOMS) for (const p of r.props) { p.item = null; p.letter = null; p.searched = false; p.on = false; p.dead = false; }
+  const all = ROOMS.flatMap(r => r.props);
+  G = {
+    p: { x: 640, f: 2, dir: 1, ph: 0, mv: false, tip: false, hide: null, fade: 0 },
+    b: { x: 300, f: 1, dir: 1, mode: 'sleep', t: 9, hop: 0, hopT: 0, tx: 1000, tf: 1, reach: 0, sing: 0, seen: 0, last: 0, listen: 0 },
+    got: [], have: 0, fuse: n !== 1, power: n !== 1, rest: 0, restOk: n !== 2, time: 0, heart: 0, song: 0, noteI: 0, creaks: [], thimbles: [], scareT: 0, stash: null
+  };
+  // hide the things
+  const spots = all.filter(p => KEY[p.t] && p.t !== 'boiler');
+  const taken = new Set();
+  const pick = test => { const c_ = spots.filter(p => !taken.has(p) && test(p)); const p = c_[Math.floor(Math.random() * c_.length)]; taken.add(p); return p; };
+  const floors = [[0, 3, 2], [0, 1, 3, 2], [3, 0, 1]][n];
+  N_.items.forEach((name, i) => { pick(p => p.f === floors[i % floors.length] && !taken.has(p)).item = { name, kind: 'part' }; });
+  if (n === 1) pick(p => p.f === 1 || p.f === 2).item = { name: 'Fuse', kind: 'fuse' };
+  // letters: the ones not yet found, a few each night
+  const want = [[0, 1], [2, 3], [4]][n];
+  for (const i of [0, 1, 2, 3, 4]) if (!save.letters.includes(i) && want.includes(i)) pick(() => true).letter = i;
+  if (n === 2) for (const i of [0, 1, 2, 3]) if (!save.letters.includes(i)) pick(() => true).letter = i;
+  // creaky boards
+  for (const r of ROOMS) if (r.name !== 'Your Bedroom' && r.w > 500 && Math.random() < .85) G.creaks.push({ f: r.f, x: r.x + r.w * rnd(.35, .65), cool: 0 });
+  // the Thimbles
+  const th = [[], [[1, 700, 1320], [2, 1760, 2400], [0, 0, 800]], [[1, 0, 700], [3, 1600, 2400], [0, 800, 1340], [2, 480, 1200]]][n];
+  for (const [f, a, b] of th) G.thimbles.push({ f, a: a + 60, b: b - 60, x: rnd(a + 200, b - 60), dir: 1, cry: 0, t: rnd(0, 6), pause: 0 });
+}
+
+// ---------- talking ----------
+function say(lines, done) { talkQ = lines.slice(); talkDone = done || null; state = 'talk'; $('talk').hidden = false; nextLine(); }
+function nextLine() {
+  const l = talkQ.shift();
+  if (!l) { $('talk').hidden = true; state = 'play'; const d = talkDone; talkDone = null; if (d) d(); return; }
+  $('who').textContent = l[0]; $('who').style.color = l[0] === L ? '#ff8a7a' : l[0] === GG ? '#ffd166' : '#9fe0c8'; $('words').textContent = l[1]; SFX.click();
+}
+const toast = (m, s = 3) => { $('toast').textContent = m; $('toast').classList.add('on'); toastT = s; };
+
+function goal() {
+  const n = NIGHTS[night];
+  if (night === 1 && !G.power) return G.fuse ? 'Put the fuse in the fuse box (boiler room, in the basement)' : 'Find a fuse upstairs or downstairs. Look for red thread';
+  if (G.have < n.items.length) return `Find the ${n.word}: ${G.have} of ${n.items.length}. Look for red thread`;
+  if (night === 2) return 'Take everything to the trunk in the attic playroom';
+  return 'Take them to ' + n.destName;
+}
+
+// ---------- what you can do here ----------
+function nearby() {
+  const p = G.p; if (p.hide) return { label: 'Come out', go: () => { p.hide = null; SFX.rustle(); } };
+  let best = null, bd = 1e9;
+  const add = (x, reach, label, go, pri = 0) => { const d = Math.abs(x - p.x) - pri; if (Math.abs(x - p.x) < reach && d < bd) { bd = d; best = { label, go, x }; } };
+  for (const r of ROOMS) { if (r.f !== p.f) continue; for (const q of r.props) {
+    if (q.to) add(q.x, 70, (q.to.f > p.f ? 'Go up' : 'Go down') + ' the stairs', () => { p.f = q.to.f; p.x = q.to.x; p.fade = 1; SFX.creak(); }, 20);
+    else if (q.t === 'lamp') { if (G.power && !q.dead) add(q.x, 60, q.on ? 'Turn lamp off' : 'Turn lamp on', () => { q.on = !q.on; SFX.click(); }, 10); else add(q.x, 60, 'Lamp', () => toast(q.dead ? 'He broke the bulb. It will not turn on.' : 'No power.'), 0); }
+    else if (q.t === 'fusebox') { if (night === 1 && !G.power) add(q.x, 80, G.fuse ? 'Put the fuse in' : 'Fuse box', () => { if (!G.fuse) return toast('The fuse is missing.'); G.power = true; SFX.find(); toast('The lights work! Turn on a lamp to stop him.'); }, 30); }
+    else if (q.t === 'mbox') { if (night === 0) add(q.x, 80, 'Music box', () => { if (G.have < 3) return toast(`It still needs ${3 - G.have} more part${G.have === 2 ? '' : 's'}.`); winNight(); }, 30); }
+    else if (q.t === 'frame') { if (night === 1) add(q.x, 80, 'Empty frame', () => { if (G.have < 4) return toast(`${4 - G.have} more photo piece${G.have === 3 ? '' : 's'} to find.`); winNight(); }, 30); }
+    else if (q.t === 'trunk' && night === 2 && G.have >= 3) add(q.x, 90, 'Open the trunk', finale, 40);
+    else if (q.t === 'emptyshelf') add(q.x, 60, 'Look', () => toast(G.b.mode === 'sleep' ? 'This is where Mr. Lollop sits. He is not there.' : 'His shelf. It smells of dust and butterscotch.'));
+    else if (KEY[q.t]) {
+      const reach = Math.min(90, (WID[q.t] || 120) / 2 + 10), canSearch = !q.searched, hides = HIDES.includes(q.t);
+      if (canSearch) add(q.x, reach, 'Search: ' + KEY[q.t], () => search(q), q.item || q.letter != null ? 8 : 0);
+      else if (hides) add(q.x, reach, 'Hide: ' + KEY[q.t], () => hide(q));
+    }
+  } }
+  return best;
+}
+function search(q) {
+  q.searched = true; SFX.rustle(); const b = G.b;
+  if (q.item) {
+    const it = q.item; q.item = null; SFX.find();
+    if (it.kind === 'fuse') { G.fuse = true; toast('You found the fuse!'); }
+    else { G.have++; G.got.push(it.name); toast('You found: ' + it.name); }
+    if (b.mode === 'patrol') goTo(G.p.f, G.p.x); // red thread tugs
+  }
+  if (q.letter != null) {
+    const i = q.letter; q.letter = null; if (!save.letters.includes(i)) save.letters.push(i); persist(); SFX.paper();
+    $('letterText').textContent = LETTERS[i]; $('letterN').textContent = `Letter ${save.letters.length} of 5`; state = 'letter'; $('letter').hidden = false;
+  }
+  if (!q.item && q.letter == null && !$('toast').classList.contains('on')) toast(HIDES.includes(q.t) ? 'Nothing here. You could hide in it.' : 'Nothing but dust.', 1.6);
+}
+function hide(q) {
+  const p = G.p, b = G.b; p.hide = q; p.x = q.x; SFX.rustle();
+  if (b.mode === 'chase' && b.f === p.f && Math.abs(b.x - p.x) < 260) { b.sawHide = q; }
+}
+function pop() {
+  const b = G.b; if (G.rest > 0 || state !== 'play') return;
+  G.rest = 7; SFX.pop(); noise(G.p.f, G.p.x, 900);
+  if (b.f === G.p.f && Math.abs(b.x - G.p.x) < 150 && b.mode !== 'sleep') { b.mode = 'stun'; b.t = 2.6; toast('POP! He covers his ears. Run!', 2); }
+}
+function noise(f, x, range) {
+  const b = G.b, D = DIFF[diff]; if (b.mode === 'sleep' || b.mode === 'stun' || b.mode === 'chase') return;
+  const d = f === b.f ? Math.abs(x - b.x) : Math.abs(x - b.x) * .5 + 600 * Math.abs(f - b.f);
+  if (d < range * D.hear) { goTo(f, x); b.mode = 'hunt'; b.listen = .8; }
+}
+const goTo = (f, x) => { G.b.tf = f; G.b.tx = x; };
+
+// ---------- the rabbit ----------
+function caught() {
+  state = 'scare'; G.scareT = 0; $('hud').hidden = $('touch').hidden = true; $('toast').classList.remove('on'); G.p.hide = null; SFX.scare(); for (const k in keys) keys[k] = false;
+}
+function canSee() {
+  const p = G.p, b = G.b, D = DIFF[diff]; if (p.hide || p.f !== b.f) return false;
+  const dx = p.x - b.x, lit = roomOf(p.f, p.x).props.some(q => q.on);
+  const range = D.see * (lit ? 1.25 : 1) * (p.tip ? .72 : 1);
+  return Math.abs(dx) < 80 || (Math.sign(dx) === b.dir && Math.abs(dx) < range);
+}
+function rabbit(dt) {
+  const b = G.b, p = G.p, D = DIFF[diff];
+  b.t -= dt; b.listen = Math.max(0, b.listen - dt);
+  const d = p.f === b.f ? Math.abs(p.x - b.x) : 9999;
+  if (b.mode === 'sleep') { if (b.t <= 0) { b.mode = 'patrol'; b.f = p.f === 1 ? 0 : 1; b.x = SPAN[b.f][0] + 60; goTo(1, 2100); SFX.gong(); toast('Mr. Lollop is awake.'); } return; }
+  if (b.mode === 'stun') { b.reach = 0; b.hop = 0; if (b.t <= 0) { b.mode = 'hunt'; goTo(p.f, p.x); } return; }
+  // eyes and ears
+  if (canSee()) {
+    if (b.mode !== 'chase') { b.seen += dt * (d < 140 ? 4 : p.tip ? .9 : 1.7); if (b.seen > 1) { b.mode = 'chase'; SFX.spot(); toast('HE SEES YOU!', 1.5); } }
+    if (b.mode === 'chase') { b.last = 1.6; goTo(p.f, p.x); }
+  } else b.seen = Math.max(0, b.seen - dt * .7);
+  if (b.mode === 'chase') {
+    b.last -= dt;
+    if (b.sawHide && p.hide === b.sawHide) { goTo(p.f, p.x); if (d < 45) return caught(); }
+    else {
+      // he can follow you up or down the stairs for a moment
+      if (p.f !== b.f && b.last > 0) goTo(p.f, p.x);
+      if (b.last <= 0) { b.mode = 'hunt'; b.sawHide = null; }
+    }
+  }
+  // moving: hop toward the target, using the stairs
+  let gx = b.tx;
+  if (b.tf !== b.f) { const up = b.tf > b.f; const s = STAIRS.find(q => q.f === b.f && q.to.f === b.f + (up ? 1 : -1)); gx = s.x; if (Math.abs(b.x - gx) < 14) { b.f = s.to.f; b.x = s.to.x; SFX.creak(); b.t = .7; return; } }
+  const chasing = b.mode === 'chase', sp = chasing ? D.chase : b.mode === 'hunt' ? D.walk * 1.35 : D.walk;
+  const arrived = Math.abs(gx - b.x) < 12 && b.tf === b.f;
+  if (b.mode === 'search') { b.hop = 0; if (b.t <= 0) b.mode = 'patrol', nextPatrol(); }
+  else if (arrived) {
+    if (b.mode === 'hunt') { b.mode = 'search'; b.t = 3; b.listen = 3; } else if (!chasing) nextPatrol();
+    b.hop = 0;
+  } else {
+    b.dir = gx > b.x ? 1 : -1; const before = b.hopT;
+    b.hopT += dt * (chasing ? 2.3 : 1.35); const q = b.hopT % 1;
+    b.hop = q < .65 ? Math.sin(q / .65 * Math.PI) : 0;
+    if (q < .65) b.x += b.dir * Math.min(sp * dt / .65, Math.abs(gx - b.x));
+    if (before % 1 < .65 && q >= .65) { const dist = b.f === p.f ? Math.abs(b.x - p.x) : 500 + 500 * Math.abs(b.f - p.f); SFX.thump(clamp(1 - dist / 1100, .04, 1) * (chasing ? 1 : .75), (b.x - p.x) / 500); }
+  }
+  // lamps: he breaks the ones he hops past in a chase, and will not step into a lit room otherwise
+  const r = roomOf(b.f, b.x), lamp = r.props.find(q => q.on);
+  if (lamp) {
+    if (chasing) { if (Math.abs(lamp.x - b.x) < 90) { lamp.on = false; lamp.dead = true; SFX.pop(); } }
+    else { b.x = b.x - r.x < r.w / 2 ? r.x - 6 : r.x + r.w + 6; b.x = clamp(b.x, SPAN[b.f][0] + 30, SPAN[b.f][1] - 30); toast('He squeals at the light and hops away.', 2); SFX.squeak(clamp((b.x - p.x) / 500, -1, 1)); nextPatrol(r); b.mode = 'patrol'; }
+  }
+  b.reach += ((chasing ? 1 : 0) - b.reach) * Math.min(1, dt * 6);
+  const nd = p.f === b.f ? Math.abs(p.x - b.x) : 9999;
+  if (!p.hide && nd < (chasing ? 52 : 40)) caught();
+}
+function nextPatrol(avoid) {
+  const b = G.b, p = G.p; const f = Math.random() < .62 ? p.f : Math.floor(Math.random() * 4);
+  let list = ROOMS.filter(r => r.f === f && r !== avoid && r.name !== 'Your Bedroom' && !r.props.some(q => q.on));
+  if (f === p.f && Math.random() < .5) { const near = list.filter(r => r === roomOf(p.f, p.x)); if (near.length) list = near; }
+  const r = list[Math.floor(Math.random() * list.length)] || ROOMS[0]; goTo(r.f, r.x + rnd(70, r.w - 70));
+}
+
+// ---------- each frame ----------
+function update(dt) {
+  if (state === 'scare') { G.scareT += dt; if (G.scareT > 2.3) { state = 'over'; $('over').hidden = false; } return; }
+  if (state !== 'play') return;
+  const p = G.p, D = DIFF[diff]; G.time += dt; G.rest = Math.max(0, G.rest - dt); p.fade = Math.max(0, p.fade - dt * 3);
+  let dx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+  p.tip = !!(keys.tip || keys.shift); p.mv = !!dx && !p.hide;
+  if (p.mv) {
+    p.dir = dx; const sp = p.tip ? 95 : 235, was = p.ph; p.x = clamp(p.x + dx * sp * dt, SPAN[p.f][0] + 34, SPAN[p.f][1] - 34); p.ph += dt * (p.tip ? 6.5 : 11);
+    if (Math.floor(was / Math.PI) !== Math.floor(p.ph / Math.PI) && !p.tip) { SFX.step(.22, 0); noise(p.f, p.x, 330); }
+  }
+  for (const k of G.creaks) { k.cool -= dt; if (k.f === p.f && p.mv && Math.abs(p.x - k.x) < 34 && k.cool <= 0) { k.cool = 1.6; if (!p.tip) { SFX.creak(); noise(p.f, p.x, 1100); } } }
+  for (const t of G.thimbles) {
+    t.t += dt; t.cry = Math.max(0, t.cry - dt); t.pause -= dt;
+    if (t.pause <= 0 && !t.cry) { t.x += t.dir * 46 * dt; if (t.x > t.b) t.dir = -1; if (t.x < t.a) t.dir = 1; if (Math.random() < dt * .18) t.pause = rnd(1, 2.5); }
+    if (t.f === p.f && !p.hide && !t.cry && Math.abs(t.x - p.x) < (p.tip ? 40 : 105)) { t.cry = 6; SFX.alarm(clamp((t.x - p.x) / 300, -1, 1)); noise(t.f, t.x, 4000); toast('A Thimble saw you! It is calling him.', 2); }
+  }
+  rabbit(dt); if (state !== 'play') return;
+  const b = G.b, d = b.mode === 'sleep' ? 9999 : p.f === b.f ? Math.abs(p.x - b.x) : 600 * Math.abs(p.f - b.f) + Math.abs(p.x - b.x) * .4;
+  G.heart -= dt; if (d < 480 && G.heart <= 0) { SFX.heart(clamp(1 - d / 500, .12, .55)); G.heart = .45 + d / 600; }
+  // his lullaby, louder the closer he is
+  G.song -= dt; b.sing = Math.max(0, b.sing - dt * 3);
+  if (b.mode !== 'sleep' && b.mode !== 'chase' && b.mode !== 'stun' && G.song <= 0) {
+    const n = TUNE[G.noteI++ % TUNE.length]; G.song = .42;
+    if (n != null) { bell(hz(n), clamp(.17 * (1 - d / 1500), .012, .15), clamp((b.x - p.x) / 600, -1, 1) * .8); b.sing = 1; }
+  }
+}
+
+// ---------- the pictures ----------
+const art = new Map();
+function roomImg(r) { if (!art.has(r)) { const k = document.createElement('canvas'); k.width = r.w; k.height = RH; at(k.getContext('2d'), () => drawRoom(r, r.w, RH)); art.set(r, k); } return art.get(r); }
+const dark = document.createElement('canvas'); dark.width = W; dark.height = H; const dx_ = dark.getContext('2d');
+function hole(x, y, r, a) { const g = dx_.createRadialGradient(x, y, r * .12, x, y, r); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(1, 'rgba(0,0,0,0)'); dx_.fillStyle = g; dx_.fillRect(x - r, y - r, r * 2, r * 2); }
+function draw() {
+  c = main; c.lineJoin = c.lineCap = 'round';
+  if (state === 'menu' || !G) return drawMenu();
+  if (state === 'scare' || state === 'over') return scareFace(W, H, G.scareT, G.scareT, state === 'over');
+  const p = G.p, b = G.b;
+  const want = clamp(p.x - W / 2 + p.dir * 90, SPAN[p.f][0] - 20, Math.max(SPAN[p.f][0] - 20, SPAN[p.f][1] - W + 20));
+  if (p.fade > .9) camX = want; camX += (want - camX) * .08; camY = FY[p.f] - 450;
+  c.fillStyle = '#0d0714'; c.fillRect(0, 0, W, H); c.save(); c.translate(-camX, -camY);
+  const fy = FY[p.f];
+  c.fillStyle = WOOD3; c.fillRect(camX, fy, W, 14); c.fillStyle = '#241320'; c.fillRect(camX, fy + 14, W, 100);
+  for (const r of ROOMS) if (r.f === p.f && r.x < camX + W && r.x + r.w > camX) {
+    c.drawImage(roomImg(r), r.x, fy - RH);
+    for (const q of r.props) {
+      if (q.t === 'lamp') { c.save(); c.translate(q.x, fy); lampArt(q.on, q.dead); c.restore(); }
+      if (q.item || q.letter != null) thread(q.x, fy);
+      if (q.searched && !q.to && KEY[q.t]) { c.fillStyle = HIDES.includes(q.t) ? '#9fe0c8' : 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(q.x, fy + 7, 3.5, 0, TAU); c.fill(); }
+    }
+    c.fillStyle = '#160d22'; if (r.x > SPAN[p.f][0]) c.fillRect(r.x - 6, fy - RH, 12, 110);
+  }
+  for (const k of G.creaks) if (k.f === p.f) { c.save(); c.translate(k.x, fy); creakArt(); c.restore(); }
+  c.fillStyle = '#160d22'; c.fillRect(SPAN[p.f][0] - 30, fy - RH, 30, RH + 14); c.fillRect(SPAN[p.f][1], fy - RH, 30, RH + 14);
+  for (const t of G.thimbles) if (t.f === p.f) { c.save(); c.translate(t.x, fy); thimble(t.pause > 0 || t.cry ? 0 : t.t, t.dir); if (t.cry > 4) bang(0, -80, '!'); c.restore(); }
+  const bvis = b.mode !== 'sleep' && b.f === p.f;
+  if (bvis) { c.save(); c.translate(b.x, fy); lollop({ t: T, hop: b.hop, dir: b.dir, reach: b.reach, sing: b.sing, listen: b.listen > 0, mad: b.mode === 'chase' }); c.restore(); }
+  if (!p.hide) { c.save(); c.translate(p.x, fy); coco({ t: T, ph: p.ph, mv: p.mv, tip: p.tip, dir: p.dir, scared: b.mode === 'chase' }); c.restore(); }
+  c.restore();
+  // darkness
+  dx_.globalCompositeOperation = 'source-over'; dx_.clearRect(0, 0, W, H); dx_.fillStyle = p.hide ? 'rgba(6,3,14,.9)' : 'rgba(10,6,28,.8)'; dx_.fillRect(0, 0, W, H);
+  dx_.globalCompositeOperation = 'destination-out';
+  const sx = p.x - camX, sy = fy - camY;
+  if (!p.hide) { hole(sx + p.dir * 40, sy - 60, 270 + Math.sin(T * 9) * 4, 1); hole(sx + p.dir * 200, sy - 90, 190, .7); } else hole(sx, sy - 80, 190, .75);
+  const lit = [];
+  for (const r of ROOMS) if (r.f === p.f) for (const q of r.props) {
+    if (q.on) { const x = r.x - camX; const g = dx_.createLinearGradient(x, 0, x + r.w, 0); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(clamp((q.x - r.x) / r.w, .05, .95), 'rgba(0,0,0,.95)'); g.addColorStop(1, 'rgba(0,0,0,.6)'); dx_.fillStyle = g; dx_.fillRect(x, fy - RH - camY, r.w, RH + 14); lit.push(q.x - camX); }
+    if (q.t === 'window' || q.t === 'curtain') hole(q.x - camX, sy - 230, 110, .55);
+    if (q.t === 'fireplace' || q.t === 'boiler' || q.t === 'stove') hole(q.x - camX, sy - 50, 120 + Math.sin(T * 7) * 5, .65);
+    if (q.item || q.letter != null) hole(q.x - camX, sy - 40, 46, .5);
+  }
+  c.drawImage(dark, 0, 0);
+  for (const x of lit) { const g = c.createRadialGradient(x, sy - 170, 5, x, sy - 170, 190); g.addColorStop(0, 'rgba(255,210,120,.28)'); g.addColorStop(1, 'rgba(255,210,120,0)'); c.fillStyle = g; c.fillRect(x - 190, sy - 360, 380, 380); }
+  // things that glow in the dark
+  c.save(); c.translate(-camX, -camY);
+  if (bvis) { c.save(); c.translate(b.x, fy); lollop({ t: T, hop: b.hop, dir: b.dir, reach: b.reach, eyes: true, listen: b.listen > 0, mad: b.mode === 'chase' }); c.restore(); if (b.mode === 'chase') bang(b.x, fy - 290, '!'); else if (b.listen > 0 || b.seen > .25) bang(b.x, fy - 290, '?'); }
+  if (p.hide) { const x = p.hide.x; c.fillStyle = '#fff'; for (const k of [-8, 8]) { c.beginPath(); c.ellipse(x + k, fy - 56, 4, Math.sin(T * 1.3) > .96 ? 1 : 5, 0, 0, TAU); c.fill(); } }
+  for (const r of ROOMS) if (r.f === p.f) for (const q of r.props) if (q.item || q.letter != null) thread(q.x, fy, .7);
+  c.restore();
+  // off-screen direction of his song
+  if (b.mode !== 'sleep' && (b.f !== p.f || Math.abs(b.x - p.x) > 500)) {
+    const side = b.x < p.x ? 34 : W - 34, a = .35 + b.sing * .5; c.globalAlpha = a; c.fillStyle = '#ff8a7a'; c.font = '700 34px Mali,cursive'; c.textAlign = 'center'; c.fillText('♪', side, 270); c.font = '700 14px Mali,cursive'; c.fillText(b.f > p.f ? 'above' : b.f < p.f ? 'below' : b.x < p.x ? 'left' : 'right', side, 292); c.globalAlpha = 1;
+  }
+  if (b.mode === 'chase') { const g = c.createRadialGradient(W / 2, H / 2, 200, W / 2, H / 2, 540); g.addColorStop(0, 'rgba(150,0,20,0)'); g.addColorStop(1, `rgba(150,0,20,${.4 + Math.sin(T * 9) * .1})`); c.fillStyle = g; c.fillRect(0, 0, W, H); }
+  if (p.fade > 0) { c.fillStyle = `rgba(10,5,20,${p.fade})`; c.fillRect(0, 0, W, H); }
+}
+function thread(x, fy, a = 1) { c.save(); c.globalAlpha = a; c.beginPath(); c.moveTo(x - 30, fy - 8); c.bezierCurveTo(x - 6, fy - 34 + Math.sin(T * 2) * 3, x + 2, fy + 6, x + 14, fy - 18); c.bezierCurveTo(x + 24, fy - 36, x + 34, fy - 14, x + 26, fy - 6); c.strokeStyle = '#ff4d55'; c.lineWidth = 2.5; c.stroke(); c.restore(); }
+function bang(x, y, s) { c.font = '700 46px Mali,cursive'; c.textAlign = 'center'; c.lineWidth = 7; c.strokeStyle = INK; c.strokeText(s, x, y); c.fillStyle = s === '!' ? '#ff4a3d' : '#ffd166'; c.fillText(s, x, y); }
+function drawMenu() {
+  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2b1c52'); g.addColorStop(1, '#120a26'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  el(850, 92, 52, 52, '#f4ecc8', null); el(828, 80, 48, 48, '#30205a', null);
+  for (let i = 0; i < 40; i++) el((i * 197) % W, (i * 83) % 300, 1.6, 1.6, '#cfc6ff', null);
+  // the playhouse
+  pt('M430 190L690 40L950 190Z', '#8e2f38', INK, 5); box(460, 190, 460, 320, '#c98a9a'); box(636, 100, 108, 74, '#26406b'); ln(690, 100, 690, 174, INK, 4);
+  [[490, 216], [800, 216], [490, 356]].forEach(([x, y]) => { box(x, y, 100, 92, '#2a1826'); ln(x + 50, y, x + 50, y + 92, '#c98a9a', 5); }); box(800, 356, 100, 92, '#ffd166'); ln(850, 356, 850, 448, INK, 4);
+  c.save(); c.translate(694, 520); c.scale(1.12, 1.12); lollop({ t: T, hop: 0, dir: 1, sing: .25 + Math.max(0, Math.sin(T * 2.4)) * .3 }); c.restore();
+  c.fillStyle = '#0d0714'; c.fillRect(0, 512, W, 28);
+  c.save(); c.translate(410, 514); c.scale(1.2, 1.2); coco({ t: T, dir: 1, scared: true }); c.restore();
+}
+
+// ---------- screens ----------
+const SCREENS = ['menu', 'talk', 'letter', 'letters', 'pause', 'over', 'card', 'choice', 'end'];
+const show = id => { SCREENS.forEach(s => $(s).hidden = s !== id); };
+function toMenu() {
+  state = 'menu'; show('menu'); $('hud').hidden = $('touch').hidden = true;
+  $('nights').innerHTML = NIGHTS.map((n, i) => `<button class="c" data-night="${i}" ${i > save.unlocked ? 'disabled' : ''}>Night ${i + 1}</button>`).join('');
+  $('found').textContent = `Sid's letters ${save.letters.length}/5 · Endings ${save.endings.length}/3`;
+  $('play').textContent = `Start night ${save.unlocked + 1}`;
+  document.querySelectorAll('[data-diff]').forEach(b => b.setAttribute('aria-pressed', b.dataset.diff === diff));
+}
+function start(n, skip) {
+  audioOn(); newNight(n); show(null); state = 'card'; $('card').hidden = false; $('cardN').textContent = 'Night ' + (n + 1); $('cardT').textContent = NIGHTS[n].title; SFX.gong(); camX = G.p.x - W / 2;
+  setTimeout(() => { if (state !== 'card') return; $('card').hidden = true; $('hud').hidden = $('touch').hidden = false; state = 'play'; if (!skip) say(NIGHTS[n].intro); }, 1900);
+}
+function winNight() {
+  G.b.mode = 'sleep'; SFX.win(); save.unlocked = Math.max(save.unlocked, night + 1); persist();
+  say(NIGHTS[night].out, () => start(night + 1));
+}
+function finale() {
+  state = 'choice'; G.b.mode = 'stun'; G.b.t = 99; G.b.f = G.p.f; G.b.x = G.p.x - 150; G.b.dir = 1; SFX.spot();
+  const all = save.letters.length >= 5;
+  $('choiceText').textContent = 'Mr. Lollop hops up behind you. His needle claws are shaking. What do you do?';
+  $('cLetters').disabled = !all; $('cLetters').textContent = all ? "Sew it, and give him Sid's letters" : `Give him Sid's letters (${save.letters.length}/5 found)`;
+  $('choice').hidden = false;
+}
+function ending(k) {
+  $('choice').hidden = true; const e = ENDINGS[k]; if (!save.endings.includes(k)) save.endings.push(k); persist();
+  (k === 'lock' ? SFX.gong : SFX.win)();
+  say(e.lines, () => { state = 'end'; $('hud').hidden = $('touch').hidden = true; $('endName').textContent = e.name; $('endName').style.color = e.col; $('endMore').textContent = k === 'best' ? 'You found the best ending.' : `Ending ${save.endings.length} of 3 found. ` + (save.letters.length < 5 ? 'Find all five of Sid’s letters for the best one.' : 'There is a better way. Try again.'); $('end').hidden = false; });
+}
+function pause() { if (state !== 'play') return; state = 'pause'; $('pause').hidden = false; $('pGoal').textContent = goal(); }
+
+const ACT = () => {
+  if (state === 'talk') return nextLine();
+  if (state === 'letter') { $('letter').hidden = true; state = 'play'; return; }
+  if (state === 'play') { const n = nearby(); if (n) n.go(); }
+};
+const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ShiftLeft: 'shift', ShiftRight: 'shift' };
+addEventListener('keydown', e => {
+  audioOn();
+  if (KEYS[e.code]) { keys[KEYS[e.code]] = true; e.preventDefault(); }
+  if (e.repeat) return;
+  if (['KeyE', 'Enter', 'Space', 'ArrowUp', 'KeyW'].includes(e.code) && !(e.target.closest && e.target.closest('button'))) { e.preventDefault(); ACT(); }
+  if (e.code === 'KeyQ') pop();
+  if (e.code === 'Escape' || e.code === 'KeyP') { if (state === 'pause') { $('pause').hidden = true; state = 'play'; } else pause(); }
+  if (e.code === 'KeyM') setMute(!muted);
+});
+addEventListener('keyup', e => { if (KEYS[e.code]) keys[KEYS[e.code]] = false; });
+addEventListener('blur', () => { keys = {}; pause(); });
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) { if (e.target.closest('#talk,#letter')) ACT(); return; }
+  audioOn(); b.blur(); const a = b.id;
+  if (b.dataset.diff) { diff = b.dataset.diff; toMenu(); }
+  if (b.dataset.night) start(+b.dataset.night);
+  if (a === 'play') { if (save.unlocked > 2) save.unlocked = 2; start(save.unlocked); }
+  if (a === 'read') { $('allLetters').innerHTML = save.letters.length ? [...save.letters].sort().map(i => `<p>${LETTERS[i]}</p>`).join('') : '<p>No letters yet. Search the house.</p>'; show('letters'); }
+  if (a === 'back' || a === 'quit' || a === 'overMenu' || a === 'endMenu') toMenu();
+  if (a === 'resume') { $('pause').hidden = true; state = 'play'; }
+  if (a === 'bPause') pause();
+  if (a === 'bMute') { setMute(!muted); b.textContent = muted ? 'Sound off' : 'Sound on'; }
+  if (a === 'retry') start(night, true);
+  if (a === 'letter') ACT();
+  if (a === 'cLock') ending('lock');
+  if (a === 'cSew') ending('sew');
+  if (a === 'cLetters') ending('best');
+});
+for (const [id, k] of [['tL', 'left'], ['tR', 'right'], ['tTip', 'tip'], ['tAct'], ['tPop']]) {
+  const b = $(id);
+  b.addEventListener('pointerdown', e => { e.preventDefault(); audioOn(); if (!k) return id === 'tAct' ? ACT() : pop(); if (k === 'tip') keys.tip = !keys.tip; else keys[k] = true; });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => { if (k && k !== 'tip') keys[k] = false; });
+}
+function fit() { const s = Math.min(innerWidth / W, innerHeight / H); $('stage').style.width = W * s + 'px'; $('stage').style.height = H * s + 'px'; $('stage').style.fontSize = Math.max(11, 17 * s) + 'px'; }
+addEventListener('resize', fit); fit();
+
+let last = 0, shownPrompt = '';
+function hud() {
+  if (toastT > 0 && (toastT -= 1 / 60) <= 0) $('toast').classList.remove('on');
+  if (!G || $('hud').hidden) return;
+  const n = state === 'play' ? nearby() : null, lab = n ? n.label : '';
+  if (lab !== shownPrompt) { shownPrompt = lab; $('prompt').hidden = !lab; $('promptT').textContent = lab; }
+  const g = goal(); if ($('goal').textContent !== g) $('goal').textContent = g;
+  const pl = `Night ${night + 1} · ${roomOf(G.p.f, G.p.x).name}`; if ($('place').textContent !== pl) $('place').textContent = pl;
+  const po = G.rest > 0 ? `Bubble wrap ${Math.ceil(G.rest)}` : 'Bubble wrap ready (Q)'; if ($('popT').textContent !== po) $('popT').textContent = po;
+  $('tTip').classList.toggle('lit', !!keys.tip);
+}
+function loop(t) {
+  const dt = Math.min(.05, (t - last) / 1000 || .016); last = t; T += dt;
+  update(dt); draw(); hud(); requestAnimationFrame(loop);
+}
+toMenu(); requestAnimationFrame(loop);
+window.__L = { get G() { return G; }, get state() { return state; }, start, caught, ROOMS };
+
+</script>
+</body>
+</html>

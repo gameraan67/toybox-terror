@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Juno's Moonlight Diary</title>
+<meta name="claude:search" content="Juno's Moonlight Diary is a 3D sneak-into-the-neighbor's-house mystery game for kids. Each night is a diary page that pops up into a paper house. Stay in the shadows, switch off lamps, find clues and keys, guess the secret and avoid the neighbor. Works on computers and phones.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Love+Ya+Like+A+Sister&family=Patrick+Hand&display=swap">
+<style>
+:root{color-scheme:light;--ink:#2a1a52;--pap:#f3eafa;--vi:#6a4bb0;--sun:#ffd23f;--red:#d8443a}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;background:#1b1238;color:var(--ink);font:19px/1.35 "Patrick Hand",system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+h1,h2{font-family:"Love Ya Like A Sister",Georgia,serif;font-weight:400;line-height:1.05}h2{font-size:32px}
+button{font:19px/1.2 "Patrick Hand",sans-serif;color:var(--ink);background:#fff;border:2.5px solid var(--ink);border-radius:14px 11px 15px 10px;min-height:46px;padding:6px 16px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}button:disabled{cursor:default}
+.big{background:var(--sun);font-size:22px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.panel{position:fixed;inset:0;display:grid;place-items:center;padding:14px;overflow:auto;touch-action:pan-y;user-select:none}
+.box{width:min(560px,100%);max-height:100%;overflow:auto;display:grid;gap:12px;padding:22px 24px 22px 50px;border-radius:6px 18px 18px 6px;background:linear-gradient(90deg,transparent 35px,#e8877e 35px 37px,transparent 37px),repeating-linear-gradient(transparent 0 27px,#d9cbee 27px 28px),var(--pap)}
+#menu{place-items:center start;padding:4vmin 5vw}#menu>div{display:grid;gap:14px;justify-items:start;max-width:480px;color:#fff}
+#menu h1{font-size:clamp(42px,8vw,82px);color:var(--sun);text-shadow:0 4px 0 #1b1238,0 0 26px #1b1238}#menu p{font-size:22px;text-shadow:0 2px 6px #1b1238,0 0 3px #1b1238}
+#list{display:grid;gap:8px}#list button{display:grid;grid-template-columns:104px 1fr auto;gap:8px;align-items:center;text-align:left}#list b{color:var(--vi)}#list i{display:flex}
+#entry{place-items:center end;padding-right:4vw}#entry .box{width:min(500px,100%)}#eday{color:var(--vi);font-size:22px}
+.goal{background:var(--sun);padding:6px 12px;border-radius:8px;justify-self:start}
+#tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#tools button{display:grid;align-content:start;gap:3px;padding:8px;text-align:left}#tools span{font-size:16px}#tools [aria-pressed=true]{background:var(--vi);color:#fff}
+ul{padding-left:20px;display:grid;gap:5px}.miss{opacity:.55}
+#ask{display:grid;gap:8px}#ans{display:grid;gap:6px}#ans button{text-align:left}#ans .yes{background:#8fdca8}#ans .nope{background:#f5aaa2}
+#dst{display:flex;flex-wrap:wrap;gap:8px}#dst span{border:2.5px dashed var(--vi);border-radius:20px;padding:2px 12px;opacity:.6}#dst .on{background:var(--sun);border-style:solid;border-color:var(--ink);opacity:1}
+#hud{position:fixed;inset:0;pointer-events:none}#hud button{pointer-events:auto}
+#tl{position:absolute;left:12px;top:12px;max-width:min(56vw,460px);display:grid;gap:6px;justify-items:start}#goal{background:var(--pap);padding:4px 12px;border-radius:6px 12px 12px 6px;border-left:5px solid var(--red)}
+#bag{display:flex;flex-wrap:wrap;gap:5px}#bag span{background:var(--pap);border-radius:9px;padding:0 9px;font-size:17px}
+#tr{position:absolute;right:12px;top:12px;display:flex;gap:8px}
+#mid{position:absolute;left:50%;top:12px;transform:translateX(-50%);display:grid;gap:5px;justify-items:center}#shade{background:var(--sun);border-radius:20px;padding:2px 14px}#shade.dark{background:#33407f;color:#dfe6ff}
+#susb{width:140px;height:11px;border-radius:8px;background:#1b1238c0;overflow:hidden;opacity:0;transition:opacity .3s}#sus{height:100%;background:#ff5a48}
+#use{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);background:var(--sun);font-size:21px;white-space:nowrap}
+#toast,#sub{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:min(92vw,620px);text-align:center;border-radius:12px;padding:6px 16px;opacity:0;transition:opacity .25s}#toast{top:92px;background:var(--red);color:#fff;font-size:21px}#sub{bottom:22px;background:#1b1238e8;color:#fff;font-size:21px}#sub b{color:var(--sun);font-weight:400}#toast.on,#sub.on{opacity:1}
+#side{position:absolute;right:14px;bottom:18px;display:grid;gap:8px}#side .on{background:var(--vi);color:#fff}
+#stick{display:none;position:absolute;left:18px;bottom:20px;width:136px;height:136px;border-radius:50%;background:#1b123899;border:3px solid #f3eafa88;pointer-events:auto;touch-action:none}#nub{position:absolute;inset:38px;border-radius:50%;background:var(--pap)}
+#run{display:none}.touch #stick,.touch #run{display:block}.touch #use{bottom:168px;min-height:56px}.touch #sub{bottom:auto;top:138px}
+#pad .box{width:290px}#padout{font-size:38px;text-align:center}#keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}#flash.go{animation:fl .5s}@keyframes fl{0%{opacity:.85}100%{opacity:0}}
+#blot{position:fixed;inset:0;pointer-events:none;display:grid;place-items:center}#blot svg{width:250vmax;height:250vmax;transform:scale(0);flex:none}#blot.go svg{transform:scale(1);transition:transform .5s cubic-bezier(.5,0,.9,.6) .75s}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#1b1238;color:#fff;font-size:24px}
+@media(max-width:700px){#mid{top:auto;bottom:232px}#entry{place-items:end center;padding:10px}#entry .box{max-height:70%}#menu{place-items:start center;padding-top:5vh}.box{padding:16px 16px 16px 44px}#list button{grid-template-columns:82px 1fr auto;padding:6px 9px}#list svg{width:19px}#tools span{font-size:15px}#tools button{font-size:17px}#tr button{padding:4px 11px}#toast{top:150px}.touch #sub{top:205px}}
+@media(max-height:460px){#mid{top:12px;bottom:auto}#toast{top:74px}.touch #sub{top:auto;bottom:12px;max-width:44vw}.touch #use{bottom:74px}#side{gap:5px}}
+@media(prefers-reduced-motion:reduce){#flash.go{animation:none}}
+</style></head><body>
+<canvas id="c" aria-label="Game view"></canvas>
+<div id="hud" hidden><div id="tl"><div id="goal"></div><div id="bag"></div></div><div id="tr"><button id="hintb">Hint</button><button id="pauseb">Pause</button></div>
+<div id="mid"><div id="shade" class="dark"></div><div id="susb" aria-label="How suspicious he is"><div id="sus"></div></div></div>
+<button id="use" hidden></button><div id="toast" role="status"></div><div id="sub"></div>
+<div id="side"><button id="tool"></button><button id="sneak">Sneak</button><button id="run">Run</button></div><div id="stick"><div id="nub"></div></div></div>
+<div id="flash"></div><div id="blot"><svg viewBox="-100 -100 200 200"><path fill="#1b1238" d="M0-70C22-88 30-58 46-56S86-60 78-36 62-8 80 8 74 50 52 46 32 60 24 78-14 82-18 62-44 62-60 56-66 28-60 14-92-14-72-30-52-42-48-60-18-54 0-70Z"/></svg></div>
+<div id="menu" class="panel" hidden><div><h1>Juno's Moonlight Diary</h1><p>Someone stole every light on the street. Juno writes it all down. Mr. Mothersole hopes nobody reads it.</p><button id="go" class="big">Start snooping</button><div class="row"><button id="howb">How to play</button><button id="mood"></button></div><p style="font-size:18px">Created by Ishaan</p></div></div>
+<div id="pages" class="panel" hidden><div class="box"><h2>My diary. Six missions.</h2><div id="list"></div><div class="row"><button id="pback">Main menu</button></div></div></div>
+<div id="how" class="panel" hidden><div class="box"><h2>How to play</h2><ul>
+<li>Computer: WASD or arrows walk, Shift runs, C sneaks, E uses things, F uses your gadget, H gives a hint.</li>
+<li>Phone: left stick walks, and the buttons do the rest.</li>
+<li>He sees far when you stand in light. In shadow he only sees you up close.</li>
+<li>Switch lamps off to make shadows. He always comes to put a lamp back how he left it, so use that to trick him.</li>
+<li>Hide in purple wardrobes and round bushes before he sees you climb in.</li>
+<li>The green glow by the way out is your safe zone. He can’t go in there.</li>
+<li>Running and creaky boards are loud. Sneak over the boards.</li>
+<li>Find 3 clues in each mission, then guess the secret to win stickers.</li></ul><button id="hback" class="big">Back</button></div></div>
+<div id="entry" class="panel" hidden><div class="box"><div><div id="eday"></div><h2 id="etitle"></h2></div><p id="etext"></p><p class="goal" id="egoal"></p><p>Take one gadget:</p><div id="tools"></div><div class="row"><button id="begin" class="big">Sneak in</button><button id="eback">All missions</button></div></div></div>
+<div id="done" class="panel" hidden><div class="box"><h2 id="dtitle"></h2><p id="dtext"></p><ul id="clist"></ul><div id="ask"><p id="dq" style="font-size:23px"></p><div id="ans"></div></div><p id="dwhy" role="status"></p><div id="dst"></div><div class="row"><button id="next" class="big"></button><button id="toc">All missions</button></div></div></div>
+<div id="pause" class="panel" hidden><div class="box" style="width:min(340px,100%)"><h2>Paused</h2><button id="resume" class="big">Keep sneaking</button><button id="again">Restart this mission</button><button id="snd">Sound on</button><button id="quit">All missions</button></div></div>
+<div id="pad" class="panel" hidden><div class="box"><h2>The safe</h2><p id="codeh"></p><div id="padout"></div><div id="keys"></div><button id="padx">Close</button></div></div>
+<div id="load">Opening the diary…</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}}</script>
+<script type="module">
+import * as T from 'three';
+// ---------- the diary: maps, story and clues ----------
+/* # wall  % hedge  . floor  , grass  : creaky board  D doorway  X way out  J Juno  N neighbor  p patrol spot
+   1 2 3 locked doors, a b c their keys   L lamp on, l lamp off, M gate lamp, @ last lamp   Q sleepy gate   Z lever door
+   W wardrobe, H bush (hiding places)   ? clue   * the thing to find   O safe, n code note   F fuse box   V lever
+   T table B books S sofa P plant C crate E bed K kitchen G giant jar */
+const PAGES = [
+{ day: 'Monday', title: 'The street went dark', moths: 0, wall: '#7f6bb8', trim: '#4a3b86', floors: ['#c98f6a', '#8fb3c9', '#c9a0b8', '#b8a878'],
+  map: [
+'##########################',
+'#B.B.#.BB....#C.*.C#BB..?#',
+'#....#.......#.....#.....#',
+'#.L..D...p...1..l..#..L..#',
+'#....#.......#.....#a....#',
+'#W..?#S..L..P#C...C#T..p.#',
+'###D######D############D##',
+'#....:...........:.......#',
+'#W...p..L......L....N...W#',
+'#############D############',
+'%,,H,,,,,,,,,,,,,,,,,,H,,%',
+'%,,,,,,,?,,,,,,,,,P,,,,,,%',
+'%,,P,,,,,,,,,J,,,,,,,,,,,%',
+'%%%%%%%%%%%%%X%%%%%%%%%%%%'],
+  intro: 'Every street light on Tallow Lane is gone. Not broken. GONE. Tonight my night-light went too, and there was a muddy bootprint on my windowsill. Only one house is still glowing: Mr. Mothersole’s. I’m going in.',
+  goal: 'Find the crate of stolen bulbs', item: 'the bulb crate', got: 'It’s full of street-light bulbs! Get back to the gate!',
+  clues: ['A tall ladder with fresh mud on every rung.', 'Curtains pinned shut so no light leaks out.', 'Bulbs with tiny labels: “Tallow Lane, lamp 4. Tastes of rain.”'],
+  q: 'What does he do with the lights?', a: ['He sells them', 'He keeps them glowing in his house', 'He smashes them'], right: 1, why: 'Every lamp in there is burning. He wants it BRIGHT.' },
+{ day: 'Tuesday', title: 'Forty jars of honey', moths: 0, wall: '#4f9a94', trim: '#23605f', floors: ['#e0b48a', '#a9c7a0', '#d9a3a0', '#a7a6cf'],
+  map: [
+'########################',
+'#KKKK..#?.C.#..B.B..#CC#',
+'#......#....#.......#.*#',
+'#..T..pD.L..D...L...2..#',
+'#......#....#.......#C?#',
+'#..L...#C..P#W....S.####',
+'##D########D#####D######',
+'#.....:.....p..:.......#',
+'#W..L......N.....L....W#',
+'###D#########D#####D####',
+'#b...E#..........#....?#',
+'#.....#.T..L..S..#.L.T.#',
+'#.L.p.D..........D..p..#',
+'#W....#....J....P#W....#',
+'###########X############'],
+  intro: 'The shop lady says Mr. Mothersole buys forty jars of honey a week and every wool jumper she has. He is as thin as a broom! So who is it all for? His pantry has a red lock. I want to see his shopping list.',
+  goal: 'Get the shopping list from the pantry', item: 'the shopping list', got: 'It says “FOR HER” at the top. Who is HER? Go!',
+  clues: ['Honey jars, licked clean by a very long tongue.', 'Wool jumpers, nibbled full of round holes.', 'A chalk note: “Week 3. Eats double now.”'],
+  q: 'Who is all that food for?', a: ['A hungry creature that eats wool', 'Mr. Mothersole’s big party', 'His lunch box'], right: 0, why: 'People don’t eat jumpers. Not even my cousin Jayden.' },
+{ day: 'Wednesday', title: 'Silver on the pillow', moths: 3, wall: '#c0628a', trim: '#74305c', floors: ['#a98fc9', '#c9a988', '#8fb0b8', '#c98f9a'],
+  map: [
+'##########################',
+'#E..c.#..B.B..#.BB..#..?.#',
+'#.....#.......#.....#..*.#',
+'#..L..#...L...D..L..3.l..#',
+'#.T..W#P......#....W#.E..#',
+'###1#####D######D####.W..#',
+'#....#...............#####',
+'#.L..#..:..L..p..L.:....W#',
+'#?...#.................T.#',
+'####D####D#####D#####D####',
+'#W.....#....#.....#......#',
+'#..p...#.L..#..L..#..L.a.#',
+'#......D....D..N..D......#',
+'#..L.T.#W..?#....S#.p..T.#',
+'#J.....#....#.....#W.....#',
+'#X########################'],
+  intro: 'Upstairs tonight. There are dust moths up here. They circle any lamp that’s on, and if I stand beside them too long they squeal. Turn the lamp off and they fly away to another one. He keeps a diary as well. Fair is fair: I’m reading it.',
+  goal: 'Find a page of his diary', item: 'his diary page', got: '“She sang back to me tonight.” Oh wow. Out, out, out!',
+  clues: ['Silver dust on the pillow. It sparkles and won’t brush off.', 'A height chart on the wall. The last mark is on the ceiling.', 'A lullaby he wrote himself, called “Fold Your Wings”.'],
+  q: 'What is the silver dust?', a: ['Party glitter', 'Cake flour', 'Dust from giant wings'], right: 2, why: 'Moths leave dust like that. Little moths leave a little. This was a LOT.' },
+{ day: 'Thursday', title: 'The gate that sleeps', moths: 2, wall: '#c98845', trim: '#7a4420', floors: ['#8d9bc4', '#b9a27c', '#9fb58c', '#c49a8a'],
+  map: [
+'##########################',
+'#CC..#.BB..#...n#..G.G...#',
+'#.n..#.....#....#......?.#',
+'#..L.D..M..D.L..#.l..O...#',
+'#....#.....#..W.#......C.#',
+'#W.T.#..p..#P...#..T..C..#',
+'###D####D#####D####Q######',
+'#...........:............#',
+'#W..L....p.......M..p...W#',
+'#.......:...........:....#',
+'###D######D####D#####D####',
+'#....#.......#......#...n#',
+'#.L..D..L.N..D..T...D.L..#',
+'#?.p.#......T#..L...#.p..#',
+'#W...#S......#?...J.#W...#',
+'##################X#######'],
+  intro: 'His workshop gate has a big glass eye. It only falls open when the two PINK lamps are both dark. He’ll run to light them again, so I have to be quick. Inside there’s a safe, and he has stuck the code on notes all over the place.',
+  goal: 'Open the workshop safe', item: 'the secret plan', got: 'It’s a plan for a window as big as a bus! Back to the door!',
+  clues: ['A letter: “If they see her, they will be frightened of her.”', 'Two train tickets to the hills, never used.', 'A drawing of a roof that folds open to the sky.'],
+  q: 'Why is he hiding her?', a: ['To make money', 'He’s scared of what people will do', 'She is a robot'], right: 1, why: 'He isn’t being mean. He’s being worried. He just looks the same doing both.' },
+{ day: 'Friday', title: 'Something hums below', moths: 3, wall: '#5d79b5', trim: '#2c3c78', floors: ['#8a93a8', '#a79a90', '#7f9fa0', '#9c8fa8'],
+  map: [
+'##########################',
+'#V...#..C.C..#..E..#....V#',
+'#..C.#.......#.....#.C...#',
+'#.L..D...L...#..*..#..L..#',
+'#....#......W#.....#....W#',
+'#W...#.C..p.?#.....#..p..#',
+'###D#####D######Z####D####',
+'#.....:...........:......#',
+'#..L.....p..L........L...#',
+'#W.......................#',
+'###D####D######D####D#####',
+'#?...#......#.....#.....?#',
+'#.L..D..F...D.L...D..L...#',
+'#..C.#....P.#...J.#.C.V..#',
+'#W...#..N...#W....#W.....#',
+'################X#########'],
+  intro: 'The cellar. Something is humming down here and it makes my teeth buzz. The round door needs three levers. There’s also a fuse box. If I pull it, the whole cellar goes black and he has to come and fix it.',
+  goal: 'Pull three levers and open the round door', item: 'the humming', got: '',
+  clues: ['Ropes of silk, thick as my arm, torn from the INSIDE.', 'Scratches on the wall. They all point up.', 'A calendar with one night circled: Saturday, full moon.'],
+  q: 'Where does she want to go?', a: ['Up, to the moon', 'To the kitchen', 'To my school'], right: 0, why: 'Moths fly by the moon. She has been following lamps because it’s all she could find.' },
+{ day: 'Saturday', title: 'Lumen and the moon', moths: 0, wall: '#8a5fb0', trim: '#43266e', floors: ['#b89ac0', '#9ab0c8', '#c8a890', '#a0b898'], lumen: 1,
+  map: [
+'##########################',
+'#..B.B..#..?...#.C...#.?.#',
+'#.......#......#.....#...#',
+'#..L....D..l...D..l..D...#',
+'#.......#......#.....#..C#',
+'#W....T.#W..P..#....W#W.C#',
+'###D######D######D########',
+'#......:.......p....:....#',
+'#W..p.............l.....W#',
+'#...........l............#',
+'###D######D#####D#####D###',
+'#....#........#.....#....#',
+'#....D..T..N..D..p..D..@.#',
+'#....#....S...#W...?#....#',
+'#J...#W.......#.....#....#',
+'#X########################'],
+  intro: 'Her name is Lumen. Tonight is the full moon and the sky window is at the far end of the attic. She follows lamps. If I light the NEXT lamp and then turn off HERS, she’ll fly to it. He’ll try to stop us. He doesn’t understand yet.',
+  goal: 'Lead Lumen to the sky window', item: '', got: '',
+  clues: ['Her baby blanket. He knitted it from the jumpers she didn’t eat.', 'My night-light! He had it polished, with my name on a tag.', 'A list: “Lights to give back.” It has every house on the street.'] }
+];
+const ENDING = 'Lumen went up through the window and the whole moon lit her wings. Mr. Mothersole cried into his moustache. Then he fetched his ladder, and we put every light back on Tallow Lane, together, until breakfast. He says I may visit on Tuesdays. He says bring a jumper.';
+// ---------- helpers, shader, map building and light ----------
+const $ = id => document.getElementById(id), clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const touch = matchMedia('(pointer:coarse)').matches, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+if (touch) document.body.classList.add('touch');
+const renderer = new T.WebGLRenderer({ canvas: $('c'), antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.6 : 2));
+const scene = new T.Scene(); scene.background = new T.Color('#1b1238');
+const camera = new T.PerspectiveCamera(34, 1, .1, 120);
+let seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, pick = a => a[rnd() * a.length | 0];
+
+// The light on the floor is painted on a small picture; every object looks up its light there.
+const LP = 14, lightC = document.createElement('canvas'), lg = lightC.getContext('2d');
+let lightTex = new T.CanvasTexture(lightC);
+const U = { lm: { value: lightTex }, size: { value: new T.Vector2(26, 16) }, amb: { value: new T.Color(.36, .36, .62) }, pop: { value: 9 }, mid: { value: new T.Vector2(13, 8) }, red: { value: 0 } };
+const VERT = `attribute vec4 alb;varying vec4 vA;varying vec3 vP,vN;uniform float pop,uPop;uniform vec2 mid;
+void main(){vA=alb;vec4 w=modelMatrix*vec4(position,1.);vN=normalize(mat3(modelMatrix)*normal);
+#ifdef INK
+w.xyz+=vN*.022;
+#endif
+vP=w.xyz;if(uPop>.5){float k=clamp(pop*1.5-length(w.xz-mid)*.09,0.,1.);w.y*=k*(1.+.45*sin(k*3.1416)*(1.-k));}
+gl_Position=projectionMatrix*viewMatrix*w;}`;
+const FRAG = `uniform sampler2D lm;uniform vec2 size;uniform vec3 amb,add;uniform float red;varying vec4 vA;varying vec3 vP,vN;
+float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}
+void main(){
+#ifdef INK
+gl_FragColor=vec4(.075,.045,.17,1.);
+#else
+vec3 n=normalize(vN);vec2 q=vP.xz+n.xz*.34;vec3 l=texture2D(lm,vec2(q.x/size.x,1.-q.y/size.y)).rgb;
+float s=.80+.22*n.y+.10*n.z-.08*n.x;float g=.965+.07*h(floor(vP.xz*46.)+floor(vP.y*46.));
+vec3 c=vA.rgb*g*mix((amb+l*1.25)*s+add,vec3(1.25),vA.a);
+gl_FragColor=vec4(mix(c,c*vec3(1.4,.5,.55),red),1.);
+#endif
+#include <colorspace_fragment>
+}`;
+const mat = (o = {}) => new T.ShaderMaterial({ uniforms: { ...U, uPop: { value: o.pop ? 1 : 0 }, add: { value: new T.Color(0, 0, 0) } }, vertexShader: VERT, fragmentShader: FRAG, defines: o.ink ? { INK: 1 } : {}, side: o.ink ? T.BackSide : o.two ? T.DoubleSide : T.FrontSide });
+const M = { set: mat({ pop: 1 }), setInk: mat({ pop: 1, ink: 1 }), dyn: mat({ two: 1 }), ink: mat({ ink: 1 }) }; M.dyn.uniforms.add.value.setRGB(.13, .13, .15);
+
+const BOX = new T.BoxGeometry(1, 1, 1), SPH = new T.SphereGeometry(1, 18, 13), CYLS = {};
+class Mesher { // gathers many simple shapes into one mesh
+  constructor() { this.p = []; this.n = []; this.a = []; this.i = []; this.base = new T.Matrix4(); this.m = new T.Matrix4(); }
+  at(x, y, z, ry = 0) { this.base.makeRotationY(ry).setPosition(x, y, z); return this; }
+  add(geo, col, x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0, glow = 0) {
+    const c = new T.Color(col), m = this.m.compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(sx, sy, sz)).premultiply(this.base), N = new T.Matrix3().getNormalMatrix(m), v = new T.Vector3(), P = geo.attributes.position, Q = geo.attributes.normal, o = this.p.length / 3;
+    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m); this.p.push(v.x, v.y, v.z); v.fromBufferAttribute(Q, i).applyMatrix3(N).normalize(); this.n.push(v.x, v.y, v.z); this.a.push(c.r, c.g, c.b, glow); }
+    if (geo.index) for (const k of geo.index.array) this.i.push(o + k); else for (let i = 0; i < P.count; i++) this.i.push(o + i);
+    return this;
+  }
+  box(w, h, d, x, y, z, col, rx, ry, rz, glow) { return this.add(BOX, col, x, y, z, w, h, d, rx, ry, rz, glow); }
+  sph(a, b, c, x, y, z, col, glow, rx, ry, rz) { return this.add(SPH, col, x, y, z, a, b, c, rx, ry, rz, glow); }
+  cyl(rt, rb, h, x, y, z, col, rx, ry, rz, glow, seg = 14) { const k = (rt / rb).toFixed(2) + '_' + seg; return this.add(CYLS[k] || (CYLS[k] = new T.CylinderGeometry(rt / rb, 1, 1, seg)), col, x, y, z, rb, h, rb, rx, ry, rz, glow); }
+  tor(R, r, x, y, z, col, rx, ry, rz, arc = 6.2832, glow = 0) { return this.add(new T.TorusGeometry(R, r, 7, 22, arc), col, x, y, z, 1, 1, 1, rx, ry, rz, glow); }
+  geo() { const g = new T.BufferGeometry(), f = (a, n) => new T.Float32BufferAttribute(a, n); g.setAttribute('position', f(this.p, 3)); g.setAttribute('normal', f(this.n, 3)); g.setAttribute('alb', f(this.a, 4)); g.setIndex(this.i); return g; }
+}
+// builds a mesh and its ink outline
+function solid(parent, fn, a = M.dyn, b = M.ink) { const m = new Mesher(); fn(m); const g = m.geo(), o = new T.Group(); for (const x of [a, b]) if (x) { const k = new T.Mesh(g, x); k.frustumCulled = false; o.add(k); } parent.add(o); return o; }
+const joint = (parent, x, y, z) => { const g = new T.Group(); g.position.set(x, y, z); parent.add(g); return g; };
+
+// ---------- the diary book on the desk ----------
+function paperTex(w, h) {
+  const c = document.createElement('canvas'); c.width = 1536; c.height = 1024; const g = c.getContext('2d');
+  g.fillStyle = '#efe4f7'; g.fillRect(0, 0, 1536, 1024); g.strokeStyle = '#b9a6dc'; g.lineWidth = 2; for (let y = 40; y < 1024; y += 27) { g.beginPath(); g.moveTo(0, y); g.lineTo(1536, y); g.stroke(); }
+  const gr = g.createLinearGradient(668, 0, 868, 0); gr.addColorStop(0, '#5a3f8a00'); gr.addColorStop(.5, '#3a2468a0'); gr.addColorStop(1, '#5a3f8a00'); g.fillStyle = gr; g.fillRect(668, 0, 200, 1024);
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  const star = (x, y, r, col) => { g.strokeStyle = col; g.lineWidth = 4; g.beginPath(); for (let i = 0; i < 6; i++) { const a = -1.57 + i * 2.513; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.stroke(); };
+  const moth = (x, y, r) => { g.fillStyle = '#6a4bb0'; g.strokeStyle = '#6a4bb0'; g.lineWidth = 3; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(x + s * r * .55, y - r * .15, r * .55, r * .38, s * -.5, 0, 7); g.stroke(); g.beginPath(); g.ellipse(x + s * r * .4, y + r * .35, r * .32, r * .26, s * .5, 0, 7); g.stroke(); g.beginPath(); g.moveTo(x, y - r * .4); g.quadraticCurveTo(x + s * r * .1, y - r * .8, x + s * r * .4, y - r * .85); g.stroke(); } g.beginPath(); g.ellipse(x, y, r * .12, r * .45, 0, 0, 7); g.fill(); };
+  for (let i = 0; i < 26; i++) { const e = i % 4, x = e < 2 ? 40 + rnd() * 1450 : e === 2 ? 26 + rnd() * 70 : 1440 + rnd() * 70, y = e === 0 ? 24 + rnd() * 60 : e === 1 ? 945 + rnd() * 55 : 60 + rnd() * 900; if (i % 5 === 0) moth(x, y, 32); else star(x, y, 12 + rnd() * 14, pick(['#e8a51c', '#e8604c', '#6a4bb0', '#2f9a8c'])); }
+  g.font = '40px "Love Ya Like A Sister", cursive'; g.fillStyle = '#5a3f9a'; g.fillText('PRIVATE! That means YOU, Arlo.', 60, 1004); g.fillStyle = '#d0463a'; g.fillText('Do not turn the lights on!', 980, 62);
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+const book = new T.Group(); scene.add(book); let paper;
+function buildBook(w, h) {
+  book.clear(); const PW = w + 9, PH = h + 7;
+  paper = paper || paperTex();
+  const page = new T.Mesh(new T.PlaneGeometry(PW, PH), new T.MeshBasicMaterial({ map: paper, color: '#8f86c4' })); page.rotation.x = -Math.PI / 2; page.position.set(w / 2, -.04, h / 2); book.add(page);
+  const b = (W, H, D, y, c) => { const m = new T.Mesh(BOX, new T.MeshBasicMaterial({ color: c })); m.scale.set(W, H, D); m.position.set(w / 2, y, h / 2); book.add(m); };
+  b(PW, .5, PH, -.32, '#6d63a0'); b(PW + .8, .25, PH + .8, -.7, '#c4483c'); b(200, .1, 200, -.95, '#1b1238');
+  const pen = solid(book, m => { m.cyl(.28, .28, 9, 0, 0, 0, '#f2b51c', 0, 0, 1.5708, 0, 6).cyl(.29, .29, .6, 4.7, 0, 0, '#d8d0e8', 0, 0, 1.5708).cyl(.28, .28, .5, 5.2, 0, 0, '#e8604c', 0, 0, 1.5708).cyl(.28, .03, .9, -4.9, 0, 0, '#f0d0a0', 0, 0, 1.5708, 0, 6); }); pen.position.set(w * .3, .25, h + 2.2); pen.rotation.y = .12;
+}
+
+// ---------- level ----------
+const LOCK = { 1: '#3f86e8', 2: '#e8483c', 3: '#3fb464' }, LAMPR = 4.7;
+let L = null; const world = new T.Group(); scene.add(world);
+const at = (x, z) => L.map[z]?.[x] ?? ' ', idx = (x, z) => z * L.w + x;
+const wallish = c => c === '#' || c === '%', doorish = c => 'D123QZX'.includes(c);
+function buildLevel(n) {
+  const def = PAGES[n], map = def.map, w = map[0].length, h = map.length; seed = 11 + n * 7;
+  world.clear(); L = { n, def, map, w, h, rects: [], solids: [], lamps: [], hides: [], doors: [], clues: [], notes: [], levers: [], keys: [], patrol: [], cre: new Set(), block: new Uint8Array(w * h), moths: [], reg: new Int16Array(w * h).fill(-1) };
+  buildBook(w, h); U.size.value.set(w, h); U.mid.value.set(w / 2, h / 2);
+  lightC.width = w * LP; lightC.height = h * LP; lightTex.dispose(); lightTex = new T.CanvasTexture(lightC); U.lm.value = lightTex;
+  // rooms: flood fill for floor colours
+  let rn = 0; for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) { const c = at(x, z); if (wallish(c) || doorish(c) || c === ' ' || L.reg[idx(x, z)] >= 0) continue; const st = [[x, z]]; L.reg[idx(x, z)] = rn; while (st.length) { const [a, b] = st.pop(); for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = at(a + u, b + v); if (k === ' ' || wallish(k) || doorish(k) || L.reg[idx(a + u, b + v)] >= 0) continue; L.reg[idx(a + u, b + v)] = rn; st.push([a + u, b + v]); } } rn++; }
+  const grassRooms = new Set(); for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) if (at(x, z) === ',') grassRooms.add(L.reg[idx(x, z)]);
+  const S = new Mesher(), F = new Mesher();
+  for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) {
+    const c = at(x, z); let r = L.reg[idx(x, z)]; if (r < 0) for (const [u, v] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { const k = at(x + u, z + v); if (k !== ' ' && L.reg[idx(x + u, z + v)] >= 0) { r = L.reg[idx(x + u, z + v)]; break; } }
+    const g = grassRooms.has(r), col = new T.Color(g ? '#5fae7c' : def.floors[Math.max(0, r) % def.floors.length]); const v = g ? .94 + rnd() * .12 : r % 2 ? ((x + z) % 2 ? .9 : 1.04) : .94 + rnd() * .1; col.multiplyScalar(v);
+    if (r % 2 || g) F.box(1, .06, 1, x + .5, -.03, z + .5, col); else for (let i = 0; i < 3; i++) F.box(.32, .06, 1, x + .17 + i * .333, -.03, z + .5, col.clone().multiplyScalar(.93 + rnd() * .12));
+    if (c === ':') { L.cre.add(idx(x, z)); for (let i = 0; i < 3; i++) F.box(.27, .04, .92, x + .18 + i * .32, .015, z + .5, '#8a5a3c', 0, (rnd() - .5) * .16).box(.05, .05, .05, x + .18 + i * .32, .03, z + .2, '#3a2450'); }
+    if (g && c === ',' && rnd() < .3) for (let i = 0; i < 3; i++) F.box(.03, .16 + rnd() * .1, .03, x + rnd(), .08, z + rnd(), '#8fd49a', rnd() * .5, 0, rnd() * .5);
+  }
+  // walls: long thin runs of card
+  const WH = 1.25, TH = .1, run = (x0, z0, x1, z1, hedge) => {
+    const r = { x0, z0, x1, z1 }; L.rects.push(r); const W = x1 - x0, D = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+    if (hedge) { S.box(W + .2, .8, D + .2, cx, .4, cz, '#3f8f6a'); for (let t = 0; t < Math.max(W, D); t += .45) for (const s of [-.12, .12]) S.sph(.26, .24, .24, W > D ? x0 + t + .2 : cx + s, .8 + rnd() * .1, W > D ? cz + s : z0 + t + .2, rnd() < .5 ? '#4fa678' : '#3f8f6a'); return; }
+    S.box(W, WH, D, cx, WH / 2, cz, def.wall); S.box(W + .05, .32, D + .05, cx, .16, cz, def.trim); S.box(W + .03, .06, D + .03, cx, .35, cz, '#f4ead8'); S.box(W + .01, .05, D + .01, cx, WH, cz, '#fff6ea');
+    if (W > D) for (let t = x0 + .9; t < x1 - .7; t += 1.6 + rnd() * 1.5) { const kx = Math.floor(t), kz = Math.floor(z1 + .6); if (grassRooms.has(L.reg[idx(kx, kz)]) || kz >= h || 'BWK'.includes(at(kx, kz))) continue; const pw = .3 + rnd() * .25, ph = .3 + rnd() * .2; S.box(pw + .1, ph + .1, .05, t, .82, z1 + .02, pick(['#f2b51c', '#fff6ea', '#3a2450'])).box(pw, ph, .06, t, .82, z1 + .025, pick(['#e8604c', '#5fb8b0', '#4a3b86', '#f0c0a0'])).sph(pw * .28, ph * .28, .015, t, .82, z1 + .055, '#fff0c8'); }
+  };
+  for (const ch of ['#', '%']) {
+    const is = (x, z) => at(x, z) === ch, j = (x, z) => doorish(at(x, z));
+    for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) if (is(x, z) && !is(x - 1, z)) { let e = x; while (is(e + 1, z)) e++; const l = j(x - 1, z), r = j(e + 1, z); if (e > x || l || r) run(l ? x : x + .5 - TH, z + .5 - TH, r ? e + 1 : e + .5 + TH, z + .5 + TH, ch === '%'); }
+    for (let x = 0; x < w; x++) for (let z = 0; z < h; z++) if (is(x, z) && !is(x, z - 1)) { let e = z; while (is(x, e + 1)) e++; const l = j(x, z - 1), r = j(x, e + 1); if (e > z || l || r) run(x + .5 - TH, l ? z : z + .5 - TH, x + .5 + TH, r ? e + 1 : e + .5 + TH, ch === '%'); }
+  }
+  for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) {
+    const c = at(x, z), X = x + .5, Z = z + .5, i = idx(x, z); if (wallish(c) || c === ' ') { L.block[i] = 1; continue; }
+    if (c === 'J') L.start = [X, Z]; if (c === 'X') { L.exit = [X, Z]; L.block[i] = 1; L.rects.push({ x0: x, z0: z + .4, x1: x + 1, z1: z + .6 }); } if (c === 'N') L.home = [X, Z]; if (c === 'p') L.patrol.push([X, Z]);
+    if (c === '?') L.clues.push({ x: X, z: Z, n: L.clues.length }); if (c === 'n') L.notes.push({ x: X, z: Z, n: L.notes.length }); if (c === 'V') { L.levers.push({ x: X, z: Z }); } if (c === '*') L.goal = [X, Z];
+    if ('abc'.includes(c)) L.keys.push({ x: X, z: Z, id: 'abc'.indexOf(c) + 1 });
+    if ('LlM@'.includes(c)) L.lamps.push({ x: X, z: Z, on: c === 'L' || c === 'M', first: c === 'L' || c === 'M', gate: c === 'M', last: c === '@' });
+    if ('123QZ'.includes(c)) { const v = wallish(at(x, z - 1)) && wallish(at(x, z + 1)); L.doors.push({ x: X, z: Z, c, v, open: 0, rect: v ? { x0: X - .1, z0: z, x1: X + .1, z1: z + 1 } : { x0: x, z0: Z - .1, x1: x + 1, z1: Z + .1 } }); L.block[i] = 1; }
+    if ('TBSPCEKGWHO'.includes(c) || c === 'F') furniture(S, c, x, z);
+  }
+  if (def.lumen) L.block.forEach((_, i) => i);
+  solid(world, m => Object.assign(m, S), M.set, M.setInk); solid(world, m => Object.assign(m, F), M.set, null);
+  makeSafe(); makeMovables(); L.goal = L.goal || (L.safe ? [L.safe.x, L.safe.z] : null);
+  L.opaque = L.rects.slice(); syncDoors(); paintLight(); return L;
+}
+const isOpen = (x, z) => { const c = at(x, z); return c !== ' ' && !wallish(c); };
+function furniture(S, c, x, z) {
+  // turn its back to the nearest wall
+  const X = x + .5, Z = z + .5, i = idx(x, z), wl = (a, b) => wallish(at(a, b)); let r = 0; if (wl(x, z - 1)) r = 0; else if (wl(x - 1, z)) r = 1; else if (wl(x + 1, z)) r = 3; else if (wl(x, z + 1)) r = 2;
+  const a = r * Math.PI / 2; S.at(X - Math.sin(a) * .12, 0, Z - Math.cos(a) * .12, a); let s = .38;
+  const col = pick(['#e8604c', '#f2b51c', '#5fb8b0', '#7a5bc8', '#e88aa8']), wood = '#a8623c', dark = '#5a3048';
+  if (c === 'T') { S.at(X, 0, Z); S.cyl(.44, .44, .07, 0, .5, 0, wood).cyl(.06, .08, .48, 0, .24, 0, dark).cyl(.24, .24, .04, 0, .03, 0, dark); S.cyl(.33, .33, .02, 0, .545, 0, '#fff0dc').cyl(.09, .06, .12, .12, .62, .05, col).box(.2, .04, .26, -.13, .57, 0, '#5fb8b0', 0, .4); }
+  if (c === 'B') { S.box(.94, 1.5, .4, 0, .75, 0, wood); for (let k = 0; k < 4; k++) { S.box(.82, .27, .1, 0, .24 + k * .35, .17, dark); let t = -.38; while (t < .32) { const b = .06 + rnd() * .06, h = .17 + rnd() * .08; S.box(b, h, .1, t + b / 2, .11 + k * .35 + h / 2, .19, pick(['#e8604c', '#f2b51c', '#5fb8b0', '#f4ead8', '#e88aa8', '#7a9be8']), 0, 0, rnd() < .15 ? .2 : 0); t += b + .012; } } }
+  if (c === 'S') { S.box(.95, .3, .6, 0, .25, 0, col).box(.95, .5, .2, 0, .5, -.24, col); for (const e of [-.42, .42]) S.box(.16, .42, .62, e, .32, 0, col); S.box(.3, .24, .1, .1, .5, -.05, '#fff0dc', -.3, 0, .2); }
+  if (c === 'P') { S.at(X, 0, Z); S.cyl(.22, .15, .32, 0, .16, 0, '#d8744c'); for (let k = 0; k < 10; k++) S.sph(.07, .26, .03, Math.sin(k * 2.4) * .16, .55 + (k % 3) * .15, Math.cos(k * 2.4) * .16, k % 2 ? '#4fa678' : '#3f8f6a', 0, Math.cos(k * 2.4) * .6, 0, -Math.sin(k * 2.4) * .6); s = .24; }
+  if (c === 'C') { S.at(X, 0, Z, (rnd() - .5) * .3); S.box(.72, .56, .72, 0, .28, 0, '#c98f50'); for (const y of [.06, .3, .54]) S.box(.76, .07, .76, 0, y, 0, '#e0ad6c'); if (rnd() < .6) { S.box(.42, .34, .42, .05, .76, -.04, '#c98f50', 0, .5).box(.45, .06, .45, .05, .78, -.04, '#e0ad6c', 0, .5); } }
+  if (c === 'E') { S.box(.95, .22, .95, 0, .2, 0, wood).box(.88, .16, .9, 0, .36, .02, '#fff0dc').box(.92, .12, .6, 0, .42, .18, col).box(1, .75, .1, 0, .4, -.44, wood).box(.6, .13, .26, 0, .48, -.26, '#ffffff'); s = .46; }
+  if (c === 'K') { S.box(.98, .7, .62, 0, .35, 0, '#e8d8c0').box(1, .07, .7, 0, .73, 0, wood).box(.38, .44, .04, -.22, .36, .32, col).box(.38, .44, .04, .22, .36, .32, col); if (rnd() < .5) S.cyl(.17, .15, .2, 0, .87, 0, '#e8604c').cyl(.18, .18, .03, 0, .98, 0, '#fff0dc'); else for (let k = 0; k < 3; k++) S.cyl(.09, .09, .2, -.26 + k * .25, .87, 0, '#f2a51c', 0, 0, 0, .15).cyl(.1, .1, .05, -.26 + k * .25, .99, 0, '#fff0dc'); s = .46; }
+  if (c === 'G') { S.at(X, 0, Z); S.cyl(.32, .34, .8, 0, .42, 0, '#8fe0d8', 0, 0, 0, .15).cyl(.35, .35, .08, 0, .85, 0, '#e8604c').cyl(.36, .38, .06, 0, .03, 0, dark); for (let k = 0; k < 5; k++) S.sph(.07, .07, .07, Math.sin(k * 2) * .2, .2 + k * .12, Math.cos(k * 2) * .29, '#fff2a0', 1); }
+  if (c === 'O') { S.box(.8, .85, .6, 0, .45, 0, '#6f7a9c').box(.62, .64, .05, 0, .46, .31, '#8f9cc0').tor(.13, .03, .08, .46, .36, '#f2b51c').box(.06, .2, .05, -.18, .46, .36, '#f2b51c'); L.safe = { x: X, z: Z }; }
+  if (c === 'F') { S.box(.6, .8, .2, 0, .6, -.2, '#f2b51c').box(.46, .6, .06, 0, .6, -.09, '#3a2450'); for (let k = 0; k < 3; k++) S.box(.08, .22, .06, -.14 + k * .14, .62, -.05, '#e8604c'); S.cyl(.04, .04, .6, 0, 1.25, -.24, dark); L.fuse = { x: X, z: Z }; }
+  if (c === 'W') { S.box(.9, 1.45, .62, 0, .74, 0, '#8a4fa8').box(1, .1, .72, 0, 1.5, 0, '#5f3080'); for (const e of [-.22, .22]) S.box(.38, 1.2, .05, e, .74, .32, '#b27ad0').sph(.04, .04, .04, e * .3, .74, .37, '#f2b51c').tor(.09, .02, e, 1.05, .35, '#f4ead8', 0, 0, -.6, 5); L.hides.push({ x: X, z: Z, kind: 'wardrobe', fx: X + Math.sin(a) * .8, fz: Z + Math.cos(a) * .8 }); }
+  if (c === 'H') { S.at(X, 0, Z); for (let k = 0; k < 11; k++) S.sph(.24, .22, .24, Math.sin(k * 2.4) * .25, .22 + (k % 4) * .15, Math.cos(k * 2.4) * .25, k % 2 ? '#4fa678' : '#5fc08a'); for (let k = 0; k < 6; k++) S.sph(.05, .05, .05, Math.sin(k * 1.9) * .36, .4 + (k % 3) * .15, Math.cos(k * 1.9) * .36, '#ffd0e0'); L.hides.push({ x: X, z: Z, kind: 'bush', fx: X, fz: Z + .9 }); }
+  S.base.identity(); L.block[i] = 1; L.solids.push({ x0: X - s, z0: Z - s, x1: X + s, z1: Z + s });
+}
+
+// ---------- light and sight ----------
+function segHit(ax, az, bx, bz, r) { // how far along a->b until box r, or 1
+  let t0 = 0, t1 = 1; for (const [o, d, lo, hi] of [[ax, bx - ax, r.x0, r.x1], [az, bz - az, r.z0, r.z1]]) { if (Math.abs(d) < 1e-9) { if (o < lo || o > hi) return 1; continue; } let a = (lo - o) / d, b = (hi - o) / d; if (a > b) [a, b] = [b, a]; if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 > t1) return 1; } return t0;
+}
+function cast(ax, az, bx, bz) { let t = 1; for (const r of L.opaque) { const k = segHit(ax, az, bx, bz, r); if (k < t) t = k; } return t; }
+const clear = (ax, az, bx, bz) => cast(ax, az, bx, bz) >= 1;
+const lampLit = l => l.on && !(L.black > 0);
+function lightAt(x, z) { let v = 0; for (const l of L.lamps) if (lampLit(l)) { const d = Math.hypot(l.x - x, l.z - z); if (d < LAMPR && clear(l.x, l.z, x, z)) v += 1 - d / LAMPR; } return Math.min(1, v); }
+function paintLight() {
+  lg.globalCompositeOperation = 'source-over'; lg.fillStyle = '#000'; lg.fillRect(0, 0, lightC.width, lightC.height); lg.globalCompositeOperation = 'lighter';
+  const pool = (x, z, R, c, k) => { lg.beginPath(); for (let i = 0; i < 150; i++) { const a = i / 150 * 6.2832, dx = Math.cos(a) * R, dz = Math.sin(a) * R, t = Math.min(1, cast(x, z, x + dx, z + dz) + .035); lg.lineTo((x + dx * t) * LP, (z + dz * t) * LP); } lg.closePath(); const g = lg.createRadialGradient(x * LP, z * LP, 0, x * LP, z * LP, R * LP); g.addColorStop(0, `rgba(${c},${k})`); g.addColorStop(.55, `rgba(${c},${k * .52})`); g.addColorStop(.8, `rgba(${c},${k * .3})`); g.addColorStop(1, `rgba(${c},0)`); lg.fillStyle = g; lg.fill(); };
+  for (const l of L.lamps) if (lampLit(l)) pool(l.x, l.z, LAMPR, l.gate ? '255,120,190' : l.last ? '190,215,255' : '255,196,96', 1);
+  if (L.def.lumen && L.lumen) pool(L.lumen.x, L.lumen.z, 2.2, '200,220,255', .5);
+  lightTex.needsUpdate = true;
+}
+
+// ---------- the safe zone: he can never step in here ----------
+function makeSafe() { // the whole garden, or the floor around the way out
+  L.safeAt = new Set(); const home = L.reg[idx(Math.floor(L.start[0]), Math.floor(L.start[1]))], grass = at(Math.floor(L.start[0]), Math.floor(L.start[1]) - 1) === ',';
+  for (let z = 0; z < L.h; z++) for (let x = 0; x < L.w; x++) if (at(x, z) === 'X' || L.reg[idx(x, z)] === home && (grass || Math.hypot(x + .5 - L.exit[0], z + .5 - L.exit[1]) < 2.3)) L.safeAt.add(idx(x, z));
+  const m = new T.MeshBasicMaterial({ color: '#7dffc0', transparent: true, opacity: grass ? .1 : .3, depthWrite: false }), g = new T.PlaneGeometry(1, 1); for (const i of L.safeAt) { const t = new T.Mesh(g, m); t.rotation.x = -Math.PI / 2; t.position.set(i % L.w + .5, .035, (i / L.w | 0) + .5); world.add(t); }
+}
+const isSafe = (x, z) => L.safeAt.has(idx(Math.floor(x), Math.floor(z)));
+
+// ---------- paths ----------
+function findPath(ax, az, bx, bz, him) { // him: Mr. Mothersole, who may not enter the safe zone
+  const sx = Math.floor(ax), sz = Math.floor(az), gx = Math.floor(bx), gz = Math.floor(bz), N = L.w * L.h, prev = new Int32Array(N).fill(-1), Q = [idx(sx, sz)], goal = idx(gx, gz); prev[Q[0]] = Q[0];
+  for (let q = 0; q < Q.length; q++) { const c = Q[q]; if (c === goal) break; const x = c % L.w, z = c / L.w | 0; for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + u, Z = z + v; if (X < 0 || Z < 0 || X >= L.w || Z >= L.h) continue; const k = idx(X, Z); if (prev[k] >= 0) continue; if (L.block[k] && k !== goal || him && L.safeAt.has(k)) continue; prev[k] = c; Q.push(k); } }
+  if (prev[goal] < 0) return null; const out = []; for (let c = goal; c !== Q[0]; c = prev[c]) out.push([c % L.w + .5, (c / L.w | 0) + .5]); return out.reverse();
+}
+function syncDoors() { L.opaque = L.rects.concat(L.doors.filter(d => !d.open).map(d => d.rect)); for (const d of L.doors) L.block[idx(Math.floor(d.x), Math.floor(d.z))] = d.open ? 0 : 1; }
+
+// ---------- moving things in the level ----------
+function makeMovables() {
+  for (const l of L.lamps) { const c = l.gate ? '#ff8ac8' : l.last ? '#bcd4ff' : '#ffc860', big = l.last ? 1.5 : 1, g = joint(world, l.x, 0, l.z); g.scale.setScalar(big);
+    solid(g, m => m.cyl(.16, .2, .06, 0, .03, 0, '#3a2450').cyl(.03, .03, .8, 0, .42, 0, '#f2b51c'));
+    l.onM = solid(g, m => m.cyl(.14, .28, .3, 0, .92, 0, c, 0, 0, 0, 1).tor(.28, .025, 0, .78, 0, '#fff6d8', 1.5708, 0, 0, 6.2832, 1)); l.offM = solid(g, m => m.cyl(.14, .28, .3, 0, .92, 0, new T.Color(c).multiplyScalar(.35)).tor(.28, .025, 0, .78, 0, '#5a4a70', 1.5708)); L.solids.push({ x0: l.x - .15, z0: l.z - .15, x1: l.x + .15, z1: l.z + .15 }); lampLook(l); }
+  for (const d of L.doors) { d.g = joint(world, d.x, 0, d.z); d.g.rotation.y = d.v ? Math.PI / 2 : 0; d.h = joint(d.g, -.5, 0, 0);
+    if (d.c === 'Q') d.eye = solid(d.h, m => { m.box(1, 1.3, .12, .5, .65, 0, '#6a3f8a'); for (const s of [-1, 1]) m.sph(.24, .24, .06, .5, .75, s * .07, '#ffffff', .5).sph(.12, .12, .05, .5, .75, s * .12, '#ff5aa8', .8).sph(.05, .06, .04, .5, .75, s * .16, '#1b1030'); });
+    else if (d.c === 'Z') solid(d.h, m => { m.box(1, 1.4, .16, .5, .7, 0, '#8f9cc0'); for (const s of [-1, 1]) m.tor(.27, .05, .5, .75, s * .09, '#f2b51c').tor(.1, .04, .5, .75, s * .09, '#f2b51c'); });
+    else solid(d.h, m => { m.box(1, 1.3, .1, .5, .65, 0, LOCK[d.c]); for (const s of [-1, 1]) m.box(.62, .42, .03, .5, .95, s * .05, '#fff0dc').box(.62, .42, .03, .5, .4, s * .05, '#fff0dc').box(.2, .2, .08, .84, .68, s * .06, '#f2b51c').sph(.035, .05, .02, .84, .68, s * .11, '#1b1030'); }); }
+  // arches over open doorways
+  solid(world, m => { for (let z = 0; z < L.h; z++) for (let x = 0; x < L.w; x++) if (at(x, z) === 'D' || at(x, z) === 'X') { const v = wallish(at(x, z - 1)) && wallish(at(x, z + 1)); m.at(x + .5, 0, z + .5, v ? Math.PI / 2 : 0); for (const s of [-1, 1]) m.box(.1, 1.36, .3, s * .47, .68, 0, at(x, z) === 'X' ? '#f2b51c' : '#fff0dc'); if (at(x, z) === 'X') m.box(.86, .03, .8, 0, .02, 0, '#f2b51c', 0, 0, 0, .3); } }, M.set, M.setInk);
+  const float = (o, y, fn, col = '#fff2a0') => { o.g = joint(world, o.x, y, o.z); o.base = y; solid(o.g, fn); const ring = new T.Mesh(new T.TorusGeometry(.3, .018, 6, 28), new T.MeshBasicMaterial({ color: col })); ring.rotation.x = Math.PI / 2; ring.position.set(o.x, .04, o.z); world.add(ring); o.ring = ring; };
+  for (const c of L.clues) float(c, .45, m => m.box(.34, .4, .04, 0, 0, 0, '#ffffff', -.3).box(.26, .24, .045, 0, .04, .005, '#6a4bb0', -.3).sph(.05, .05, .02, 0, .05, .035, '#ffd84a', 1), '#ffffff');
+  for (const k of L.keys) float(k, .4, m => m.tor(.12, .04, 0, .12, 0, LOCK[k.id], 0, 0, 0, 6.29, .4).box(.06, .3, .06, 0, -.12, 0, LOCK[k.id], 0, 0, 0, .4).box(.14, .05, .06, .06, -.24, 0, LOCK[k.id], 0, 0, 0, .4).box(.1, .05, .06, .05, -.14, 0, LOCK[k.id], 0, 0, 0, .4), LOCK[k.id]);
+  for (const k of L.notes) float(k, .4, m => m.box(.36, .36, .03, 0, 0, 0, '#ffe45a', -.4, 0, .1, .3).box(.22, .04, .035, 0, .07, .01, '#3a2450', -.4, 0, .1).box(.16, .04, .035, 0, -.03, .01, '#3a2450', -.4, 0, .1), '#ffe45a');
+  for (const v of L.levers) { v.g = joint(world, v.x, 0, v.z); solid(v.g, m => m.box(.4, .3, .3, 0, .15, 0, '#6f7a9c')); v.h = joint(v.g, 0, .28, 0); solid(v.h, m => m.cyl(.035, .035, .5, 0, .25, 0, '#f4ead8').sph(.09, .09, .09, 0, .5, 0, '#e8483c')); v.h.rotation.z = .7; L.solids.push({ x0: v.x - .2, z0: v.z - .15, x1: v.x + .2, z1: v.z + .15 }); }
+  if (L.goal && L.n !== 4) { L.gobj = { x: L.goal[0], z: L.goal[1] }; float(L.gobj, .5, L.n === 0 ? m => { m.box(.6, .3, .44, 0, -.1, 0, '#c98f50').box(.64, .06, .48, 0, .02, 0, '#e0ad6c'); for (let i = 0; i < 5; i++) m.sph(.09, .11, .09, -.2 + i * .1, .12, (i % 2) * .14 - .07, '#fff2a0', 1); } : m => m.box(.44, .54, .05, 0, 0, 0, '#fff6ea', -.3, 0, 0, .3).box(.3, .04, .055, 0, .14, .01, '#e8604c', -.3).box(.3, .04, .055, 0, .04, .01, '#6a4bb0', -.3).box(.2, .04, .055, -.05, -.06, .01, '#6a4bb0', -.3), '#ffd84a'); }
+  for (let i = 0; i < L.def.moths; i++) { const l = L.lamps.filter(l => l.on)[(i * 2 + 1) % L.lamps.filter(l => l.on).length], g = joint(world, l.x, 1.3, l.z); solid(g, m => m.sph(.05, .05, .09, 0, 0, 0, '#f4ead8')); const w = [-1, 1].map(s => { const j = joint(g, 0, 0, 0); solid(j, m => m.sph(.15, .015, .11, s * .15, 0, 0, '#d8c8f0')); return j; }); L.moths.push({ l, g, w, x: l.x, z: l.z, t: i * 2, wait: 0, cool: 0 }); }
+  if (L.def.lumen || L.n === 4) { const l = L.lamps[0], p = L.def.lumen ? [l.x, l.z] : L.goal; L.lumen = { x: p[0], z: p[1], lamp: L.def.lumen ? l : null, g: makeLumen(L.def.lumen ? .8 : 1) }; world.add(L.lumen.g); }
+}
+function lampLook(l) { const on = lampLit(l); l.onM.visible = on; l.offM.visible = !on; }
+
+// ---------- people ----------
+function makeLumen(s = 1) { // a huge fluffy baby moth
+  const g = new T.Group(); g.scale.setScalar(s);
+  solid(g, m => { m.sph(.32, .34, .36, 0, .55, 0, '#fff4e0', .35).sph(.22, .22, .32, 0, .42, -.36, '#e8d4f8', .3).sph(.3, .27, .27, 0, .95, .12, '#fff4e0', .35); for (let i = 0; i < 12; i++) m.sph(.13, .12, .13, Math.sin(i * .524) * .27, .76, Math.cos(i * .524) * .27, i % 2 ? '#ffe0ec' : '#ffffff', .35); for (const e of [-1, 1]) { m.sph(.11, .13, .06, e * .13, .97, .34, '#1b1030').sph(.04, .045, .02, e * .1, 1.02, .395, '#ffffff', 1); m.sph(.06, .035, .02, e * .2, .86, .35, '#ff9ab8', .4); for (let k = 0; k < 5; k++) m.box(.13 - k * .015, .025, .03, e * (.14 + k * .055), 1.2 + k * .07, .1, '#f2b51c', 0, 0, e * -.5, .3); m.cyl(.015, .015, .42, e * .25, 1.33, .1, '#f2b51c', 0, 0, e * -.65, .3); m.cyl(.03, .03, .22, e * .12, .14, .08, '#3a2450'); } });
+  g.userData.w = [-1, 1].map(e => { const j = joint(g, e * .2, .72, -.05); solid(j, m => m.sph(.55, .03, .4, e * .55, 0, -.02, '#cfe0ff', .55).sph(.34, .03, .3, e * .38, -.02, -.42, '#e8c8ff', .5).sph(.16, .034, .16, e * .66, .004, 0, '#6a4bb0', .3).sph(.09, .037, .09, e * .66, .006, 0, '#ffd84a', 1)); return j; }); return g;
+}
+function makeJuno() {
+  const g = new T.Group(), skin = '#b9764e', hair = '#2c1a3a', hood = '#8a5be0';
+  const legs = [-1, 1].map(s => { const j = joint(g, s * .09, .26, 0); solid(j, m => m.cyl(.06, .055, .2, 0, -.08, 0, '#3f4a8a').sph(.08, .07, .12, 0, -.2, .03, '#e8483c')); return j; });
+  const body = joint(g, 0, .24, 0); solid(body, m => { m.cyl(.12, .2, .34, 0, .16, 0, hood).tor(.13, .05, 0, .33, 0, '#ffb42e', 1.5708); m.box(.11, .3, .05, .07, .18, -.17, '#ffb42e', .2); m.box(.2, .1, .04, 0, .1, .185, '#7446c8', -.2); m.sph(.05, .05, .02, 0, .23, .155, '#ffe45a', .5); });
+  const arms = [-1, 1].map(s => { const j = joint(body, s * .15, .28, 0); solid(j, m => m.cyl(.045, .055, .22, s * .03, -.1, 0, hood, 0, 0, s * .25).sph(.05, .05, .05, s * .06, -.22, 0, skin)); return j; });
+  const head = joint(body, 0, .53, 0); solid(head, m => { m.sph(.235, .22, .215, 0, 0, 0, skin); m.sph(.25, .215, .22, 0, .055, -.045, hair); for (const s of [-1, 1]) { m.sph(.115, .115, .115, s * .19, .22, -.03, hair).tor(.07, .022, s * .145, .15, -.02, '#ffb42e', 1.2, s * .5); m.sph(.047, .058, .025, s * .085, -.005, .2, '#ffffff', .3).sph(.026, .036, .015, s * .08, -.008, .222, '#1b1030').box(.07, .016, .015, s * .087, .075, .215, hair, 0, 0, s * -.12); m.sph(.035, .02, .012, s * .14, -.07, .172, '#e88a70'); } m.box(.07, .016, .02, 0, -.09, .197, '#7a2c3c').sph(.02, .02, .02, 0, -.04, .217, '#a8623c'); for (let i = -2; i <= 2; i++) m.sph(.055, .05, .04, i * .07, .125 - Math.abs(i) * .012, .165, hair); });
+  g.userData = { legs, arms, head, body }; return g;
+}
+function makeMothersole() {
+  const g = new T.Group(), coat = '#55704f', dk = '#38503c';
+  const legs = [-1, 1].map(s => { const j = joint(g, s * .11, .5, 0); solid(j, m => m.cyl(.055, .05, .46, 0, -.22, 0, '#3a2450').sph(.09, .07, .17, 0, -.45, .06, '#6a3f2c')); return j; });
+  const body = joint(g, 0, .42, 0); solid(body, m => { m.cyl(.14, .33, .95, 0, .45, 0, coat); m.box(.03, .8, .02, 0, .42, .275, dk, -.2); for (let i = 0; i < 4; i++) m.sph(.03, .03, .02, .05, .2 + i * .2, .285 - i * .042, '#f2b51c'); for (let i = 0; i < 14; i++) m.sph(.1, .09, .1, Math.sin(i * .449) * .19, .93 + (i % 2) * .05, Math.cos(i * .449) * .17, i % 2 ? '#d8c4a0' : '#f0e0c0'); m.box(.14, .12, .03, -.17, .3, .25, '#c98f50', -.2, -.4).box(.12, .12, .03, .18, .34, .22, '#e8604c', -.2, .4); });
+  const arms = [-1, 1].map(s => { const j = joint(body, s * .2, .84, 0); solid(j, m => m.cyl(.05, .075, .52, s * .05, -.24, 0, coat, 0, 0, s * .16).sph(.065, .075, .06, s * .1, -.54, .01, '#e8c0a0')); return j; });
+  const lan = joint(arms[1], .1, -.56, .05); solid(lan, m => m.cyl(.015, .015, .9, 0, .1, .2, '#6a3f2c', 1.2).cyl(.07, .1, .16, 0, .1, .62, '#ffd84a', 0, 0, 0, 1).cyl(.03, .11, .06, 0, .21, .62, '#3a2450').cyl(.11, .11, .03, 0, .01, .62, '#3a2450'));
+  const head = joint(body, 0, 1.2, 0); solid(head, m => { m.sph(.17, .23, .17, 0, 0, 0, '#e8c0a0').sph(.05, .09, .1, 0, -.02, .19, '#e09a80'); m.cyl(.12, .34, .3, 0, .28, 0, '#f2dcae', 0, 0, 0, .12).tor(.335, .025, 0, .14, 0, '#e8604c', 1.5708).tor(.12, .02, 0, .43, 0, '#e8604c', 1.5708); for (let i = 0; i < 10; i++) m.sph(.025, .045, .025, Math.sin(i * .628) * .335, .1, Math.cos(i * .628) * .335, '#f2b51c'); for (const s of [-1, 1]) { m.tor(.075, .018, s * .085, .05, .155, '#3a2450').sph(.07, .07, .02, s * .085, .05, .15, '#ffe9a0', .85).sph(.024, .03, .012, s * .078, .045, .172, '#1b1030'); for (let k = 0; k < 6; k++) m.box(.02, .11 - k * .012, .02, s * (.05 + k * .045), -.105 + k * k * .008, .17 - k * .012, '#8a5a3c', 0, 0, s * -.35); m.cyl(.013, .013, .28, s * .15, -.09, .16, '#6a3f2c', 0, s * .2, s * -1.25 + 3.14); m.box(.09, .022, .02, s * .085, .135, .16, '#8a5a3c', 0, 0, s * .3); } m.sph(.06, .03, .02, 0, -.165, .125, '#6a2438'); });
+  g.userData = { legs, arms, head, body }; return g;
+}
+// ---------- sound, all made here ----------
+let AC, master, mus, muted = false;
+function initAudio() { try { if (AC) { if (AC.state === 'suspended') AC.resume(); return; } AC = new (window.AudioContext || window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = muted ? 0 : .7; master.connect(AC.destination); mus = AC.createGain(); mus.gain.value = .5; mus.connect(master); } catch {} }
+function tone(f, dur, o = {}) { if (!AC) return; const t = Math.max(AC.currentTime, o.t || AC.currentTime + (o.at || 0)), s = AC.createOscillator(), g = AC.createGain(); s.type = o.type || 'sine'; s.frequency.setValueAtTime(f, t); if (o.to) s.frequency.exponentialRampToValueAtTime(o.to, t + dur); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(.0002, o.v ?? .2), t + (o.a || .012)); g.gain.exponentialRampToValueAtTime(.0001, t + dur); s.connect(g); g.connect(o.bus || master); s.start(t); s.stop(t + dur + .05); }
+const sfx = {
+  click(on) { tone(on ? 900 : 620, .06, { type: 'square', v: .08 }); tone(on ? 1300 : 420, .08, { at: .05, type: 'triangle', v: .1 }); },
+  take() { [659, 880, 1175].forEach((f, i) => tone(f, .25, { at: i * .07, type: 'triangle', v: .17 })); }, snap() { tone(1800, .04, { type: 'square', v: .08 }); tone(900, .07, { at: .06, type: 'square', v: .07 }); },
+  no() { tone(170, .16, { type: 'square', v: .07 }); tone(140, .22, { at: .13, type: 'square', v: .07 }); }, creak() { tone(210, .3, { type: 'sawtooth', to: 330, v: .06 }); },
+  squeak() { tone(700, .13, { type: 'triangle', to: 1500, v: .22 }); tone(1500, .16, { at: .14, type: 'triangle', to: 600, v: .2 }); }, moth() { for (let i = 0; i < 6; i++) tone(2300 + (i % 2) * 500, .06, { at: i * .06, v: .08 }); },
+  step(v) { tone(95 + Math.random() * 25, .08, { type: 'triangle', v }); }, page() { for (let i = 0; i < 14; i++) tone(700 + Math.random() * 2200, .05, { at: i * .035, type: 'triangle', v: .025 + i * .002 }); },
+  spot() { [392, 466, 622].forEach((f, i) => tone(f, .5, { at: i * .05, type: 'sawtooth', v: .09 })); }, scare() { for (let i = 0; i < 7; i++) tone(180 + i * 97, 1.1, { type: 'sawtooth', to: 70 + i * 47, v: .11 }); tone(60, .9, { v: .5 }); },
+  door() { tone(130, .5, { type: 'sawtooth', to: 80, v: .08 }); tone(520, .2, { at: .3, type: 'triangle', v: .12 }); }, win() { [523, 659, 784, 1047, 988, 1047].forEach((f, i) => tone(f, .45, { at: i * .14, type: 'triangle', v: .17 })); }, coo() { tone(880, .35, { to: 1175, v: .12 }); tone(1175, .45, { at: .3, to: 988, v: .1 }); }
+};
+// tiptoe waltz in D minor; a drum and a fast line join in when he is after you
+const MEL = [74, 0, 77, 76, 0, 73, 74, 0, 69, 65, 0, 0, 70, 0, 74, 72, 0, 69, 70, 67, 0, 69, 0, 0, 74, 0, 77, 81, 0, 79, 77, 0, 76, 74, 0, 0, 70, 0, 67, 69, 0, 64, 62, 0, 69, 62, 0, 0], BASS = [38, 45, 34, 41, 43, 38, 45, 45, 38, 41, 34, 38, 43, 45, 38, 38];
+let mNext = 0, mStep = 0; const hz = n => 440 * 2 ** ((n - 69) / 12);
+function music(hot) {
+  if (!AC || AC.state !== 'running') return; if (mNext < AC.currentTime) mNext = AC.currentTime + .05; const len = hot ? .15 : .235;
+  while (mNext < AC.currentTime + .25) { const s = mStep % 48, b = BASS[s / 3 | 0], o = { t: mNext, bus: mus }; if (MEL[s]) { tone(hz(MEL[s]), .5, { ...o, type: 'triangle', v: .13 }); tone(hz(MEL[s] + 12), .22, { ...o, v: .035 }); } if (s % 3 === 0) tone(hz(b), .55, { ...o, type: 'triangle', v: .24 }); else tone(hz(b + (s % 3 === 1 ? 15 : 19)), .16, { ...o, type: 'triangle', v: .06 }); if (hot) { tone(120, .1, { ...o, to: 45, v: .4 }); tone(hz(b + 24 + (s % 2) * 6), .1, { ...o, type: 'sawtooth', v: .05 }); } mStep++; mNext += len; }
+}
+
+// ---------- state ----------
+const juno = makeJuno(), nb = makeMothersole(); scene.add(juno, nb);
+let save = { s: {}, mood: 1 }; try { save = Object.assign(save, JSON.parse(localStorage.getItem('juno_diary') || '{}')); } catch {}
+const keep = () => { try { localStorage.setItem('juno_diary', JSON.stringify(save)); } catch {} };
+const MOOD = [{ n: 'Sleepy', see: 6.3, rate: .75, chase: 3, roam: 1.35 }, { n: 'Normal', see: 8, rate: 1.25, chase: 3.7, roam: 1.65 }, { n: 'Grumpy', see: 10, rate: 2.1, chase: 4.05, roam: 2.1 }];
+const TOOLS = { duck: { n: 'Squeaky ducks', d: 'Throw one. He goes to look.', c: 3 }, flash: { n: 'Camera flash', d: 'Dazzles him for 4 seconds.', c: 2 }, socks: { n: 'Fluffy socks', d: 'Running and creaky boards make no noise.', c: 0 } };
+let state = 'menu', page = 0, tool = 'duck', clock = 0, P, N, bag, clueGot, code, codeGot, levers, gotGoal, blots, ducks = [], toolN = 0, trail = [], trailT = 0, popT = 0, camK = 0, zoom = 1;
+const keys = new Set(), stick = { x: 0, y: 0 }; let runTouch = false, sneak = false;
+const line = { spot: ['You! Off my floorboards!', 'Who is out of bed?', 'I KNEW I heard slippers!'], lost: ['Hm. Only a shadow.', 'Must have been a coat stand.', 'Gone. Quick little thing.'], lamp: ['Who touched that lamp?', 'No, no, no. It must stay as I left it.', 'Not dark. Never dark in here.'], heard: ['What was that?', 'Is that you, my dear?', 'Creak, creak. Somebody small.'], idle: ['Eleven lamps, twelve lamps…', 'Hush now, supper is coming.', 'Forty jars. It’s never enough.'], dazzle: ['My eyes! Spots everywhere!'] };
+let subT = 0, toastT = 0; const say = (who, t, d = 4) => { $('sub').innerHTML = `<b>${who}</b> ${t}`; $('sub').classList.add('on'); subT = d; }, bark = k => say('Mr. Mothersole:', line[k][Math.random() * line[k].length | 0], 2.6), toast = (t, d = 3.4) => { $('toast').textContent = t; $('toast').classList.add('on'); toastT = d; };
+
+function loadPage(n) {
+  page = n; world.traverse(o => o.geometry && o.geometry !== BOX && o.geometry.dispose()); buildLevel(n);
+  P = { x: L.start[0], z: L.start[1], a: Math.PI, hid: null, mv: 0, lit: 0, stepT: 0 }; bag = {}; clueGot = []; levers = 0; gotGoal = false; blots = 0; code = [1, 2, 3].map(() => 1 + Math.random() * 9 | 0); codeGot = [null, null, null];
+  ducks.forEach(d => scene.remove(d.g)); ducks = []; clearTrail(); resetN(); toolN = TOOLS[tool].c; U.red.value = 0;
+}
+function resetN() { N = { x: L.home[0], z: L.home[1], a: 0, mode: 'roam', sus: 0, goal: null, path: null, wait: 2, stun: 0, lost: 0, think: 0, stepT: 0, sayT: 9, notice: 0, grace: 3 }; }
+const starsOf = n => save.s[n] || [0, 0, 0, 0];
+
+// ---------- hints ----------
+function reach(x, z) { return findPath(P.x, P.z, x, z); }
+function nextLamp() { // the lamp Lumen should visit next
+  const goal = L.lamps.find(l => l.last), cur = L.lumen.lamp, len = l => findPath(l.x, l.z, goal.x, goal.z)?.length ?? 99; let best = null, bl = 1e9;
+  for (const l of L.lamps) { if (l === cur || Math.hypot(l.x - cur.x, l.z - cur.z) > 8.5) continue; const k = l === goal ? 0 : len(l); if (k < bl) { bl = k; best = l; } } return best;
+}
+function nextGoal() {
+  if (L.def.lumen) { const n = nextLamp(); return n.on ? { ...pos(L.lumen.lamp), t: 'Now switch off Lumen’s lamp and she’ll fly to the next one.' } : { ...pos(n), t: 'Switch on the next lamp for Lumen.' }; }
+  if (gotGoal) return { x: L.exit[0], z: L.exit[1], t: 'You have it! Sneak back to the yellow way out.' };
+  if (L.safe && !gotGoal) { if (codeGot.every(c => c) && reach(...L.goal)) return { x: L.goal[0], z: L.goal[1], t: 'You know the whole code. Open the safe!' }; }
+  else if (reach(...L.goal)) return { x: L.goal[0], z: L.goal[1], t: 'It’s just there! Grab it.' };
+  for (const k of L.notes) if (!k.got && reach(k.x, k.z)) return { ...pos(k), t: 'Find his yellow notes. Each one has a number for the safe.' };
+  for (const v of L.levers) if (!v.on && reach(v.x, v.z)) return { ...pos(v), t: `Pull the levers. ${3 - levers} to go.` };
+  for (const d of L.doors) if (!d.open && LOCK[d.c] && bag[d.c] && reach(d.x, d.z)) return { ...pos(d), t: 'You have the key for this door.' };
+  for (const k of L.keys) if (!k.got && reach(k.x, k.z)) return { ...pos(k), t: 'You need a key. The pencil dots show the way.' };
+  if (L.doors.some(d => d.c === 'Q' && !d.open)) { const m = L.lamps.filter(l => l.gate && l.on).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0]; if (m) return { ...pos(m), t: 'Turn off BOTH pink lamps before he lights one again.' }; }
+  return { x: L.exit[0], z: L.exit[1], t: 'Look around for clues.' };
+}
+const pos = o => ({ x: o.x, z: o.z });
+function clearTrail() { trail.forEach(m => scene.remove(m)); trail = []; }
+const dotG = new T.SphereGeometry(.09, 8, 6), dotM = new T.MeshBasicMaterial({ color: '#ffffff' });
+function hint() { if (state !== 'play') return; const g = nextGoal(); say('Juno:', g.t, 6); clearTrail(); for (const [x, z] of reach(g.x, g.z) || []) { const m = new T.Mesh(dotG, dotM); m.position.set(x, .09, z); scene.add(m); trail.push(m); } trailT = 7; tone(1400, .05, { v: .08 }); }
+
+// ---------- things Juno can do ----------
+function options() {
+  if (P.hid) return { t: 'Climb out', f: leave }; let best = null, bd = 9; const c = (o, r, t, f, bias = 0) => { const d = Math.hypot(o.x - P.x, o.z - P.z); if (d < r && d + bias < bd && (bias > 5 || clearTo(o))) { bd = d + bias; best = { t, f, o }; } };
+  for (const l of L.lamps) c(l, 1.15, l.on ? 'Lamp off' : 'Lamp on', () => flip(l));
+  for (const h of L.hides) c(h, 1.2, h.kind === 'bush' ? 'Hide in the bush' : 'Hide in the wardrobe', () => hide(h), .15);
+  for (const d of L.doors) if (!d.open) c(d, 1.25, d.c === 'Q' ? 'Look at the gate' : d.c === 'Z' ? 'Look at the round door' : bag[d.c] ? 'Unlock' : 'Try the door', () => tryDoor(d), -.1);
+  for (const v of L.levers) if (!v.on) c(v, 1.2, 'Pull the lever', () => pull(v), -.2);
+  if (L.safe && !gotGoal) c(L.safe, 1.3, 'Open the safe', openSafe, -.2); if (L.fuse && !(L.black > 0)) c(L.fuse, 1.25, 'Pull the fuse', () => { L.black = 14; relight(); sfx.no(); toast('Lights out! He has to fix the fuse box.'); });
+  return best;
+}
+function clearTo(o) { const d = Math.hypot(o.x - P.x, o.z - P.z) || 1, k = Math.max(0, d - .6) / d; return cast(P.x, P.z, P.x + (o.x - P.x) * k, P.z + (o.z - P.z) * k) >= 1; }
+const use = () => { if (state !== 'play') return; const o = options(); if (o) o.f(); };
+function relight() { L.lamps.forEach(lampLook); paintLight(); }
+function flip(l) { l.on = !l.on; l.t = clock; if (l.on) l.by = clock; sfx.click(l.on); relight(); checkGate(); if (L.def.lumen && l === L.lumen.lamp && !l.on) moveLumen(); }
+function checkGate() { for (const d of L.doors) if (d.c === 'Q' && !d.open && L.lamps.every(l => !l.gate || !l.on)) { d.open = 1; syncDoors(); paintLight(); sfx.door(); toast('Yaaawn. The gate falls asleep and swings open!'); } }
+function hide(h) { P.hid = h; P.seen = N.mode === 'chase' && sees(); P.back = [P.x, P.z]; P.x = h.x; P.z = h.z; juno.visible = false; sfx.creak(); }
+function leave() { [P.x, P.z] = P.back; P.hid = null; juno.visible = true; sfx.creak(); }
+function tryDoor(d) {
+  if (d.c === 'Q') { sfx.no(); return toast('The glass eye is wide awake. It needs both pink lamps dark.'); } if (d.c === 'Z') { sfx.no(); return toast(`Three levers hold it shut. ${3 - levers} to go.`); }
+  if (!bag[d.c]) { sfx.no(); return toast(`Locked. It needs the ${['', 'blue', 'red', 'green'][d.c]} key.`); } d.open = 1; bag[d.c] = 0; syncDoors(); paintLight(); sfx.door(); toast('Click! Unlocked.'); hud();
+}
+function pull(v) { v.on = 1; levers++; sfx.door(); noise(v.x, v.z, 9); if (levers === 3) { const d = L.doors.find(d => d.c === 'Z'); d.open = 1; syncDoors(); paintLight(); toast('CLUNK. The round door rolls open!'); } else toast(`Lever ${levers} of 3.`); hud(); }
+function useTool() {
+  if (state !== 'play' || P.hid) return; if (tool === 'socks') return toast('Fluffy socks are on. You can run quietly.'); if (toolN < 1) { sfx.no(); return toast('None left.'); } toolN--; hud();
+  if (tool === 'duck') { const t = cast(P.x, P.z, P.x + Math.sin(P.a) * 5.5, P.z + Math.cos(P.a) * 5.5) * 5.5 - .4, g = new T.Group(); solid(g, m => m.sph(.16, .13, .2, 0, .13, 0, '#ffd23f').sph(.11, .11, .11, 0, .31, .1, '#ffd23f').box(.09, .04, .1, 0, .3, .22, '#e8604c').sph(.02, .02, .02, .07, .34, .18, '#1b1030').sph(.02, .02, .02, -.07, .34, .18, '#1b1030')); scene.add(g); ducks.push({ g, x0: P.x, z0: P.z, x1: P.x + Math.sin(P.a) * t, z1: P.z + Math.cos(P.a) * t, t: 0 }); g.rotation.y = P.a; }
+  else { sfx.snap(); $('flash').classList.remove('go'); void $('flash').offsetWidth; $('flash').classList.add('go'); if (Math.hypot(N.x - P.x, N.z - P.z) < 7 && clear(P.x, P.z, N.x, N.z)) { N.stun = 4; N.sus = 0; N.mode = 'roam'; N.goal = null; bark('dazzle'); } else noise(P.x, P.z, 5); }
+}
+function noise(x, z, r) { if (Math.hypot(N.x - x, N.z - z) > r || isSafe(x, z) || N.mode === 'chase' || N.stun > 0) return; if (N.mode !== 'check') bark('heard'); N.mode = 'check'; N.goal = nearFree(x, z); N.path = null; }
+function nearFree(x, z) { let b = null, bd = 9; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const a = Math.floor(x) + i, c = Math.floor(z) + j; if (L.block[idx(a, c)] || at(a, c) === ' ') continue; const d = Math.hypot(a + .5 - x, c + .5 - z); if (d < bd && (i || j ? clear(x, z, a + .5, c + .5) : true)) { bd = d; b = [a + .5, c + .5]; } } return b || [N.x, N.z]; }
+
+// safe
+let typed = ''; function openSafe() { state = 'pad'; typed = ''; drawPad(); $('codeh').textContent = 'His notes say: ' + codeGot.map(c => c ?? '?').join(' '); $('pad').hidden = false; }
+const drawPad = () => $('padout').textContent = typed.padEnd(3, '·').split('').join(' ');
+function press(k) { if (typed.length > 2) return; typed += k; tone(500 + 60 * k, .08, { type: 'square', v: .06 }); drawPad(); if (typed.length < 3) return; if (typed === code.join('')) { $('pad').hidden = true; state = 'play'; takeGoal(); } else { sfx.no(); noise(P.x, P.z, 9); setTimeout(() => { typed = ''; drawPad(); }, 400); } }
+for (const k of [1, 2, 3, 4, 5, 6, 7, 8, 9]) { const b = document.createElement('button'); b.textContent = k; b.onclick = () => press(k); $('keys').append(b); } $('padx').onclick = () => { $('pad').hidden = true; state = 'play'; };
+
+function takeGoal() { gotGoal = true; if (L.gobj) { L.gobj.g.visible = L.gobj.ring.visible = false; } sfx.win(); if (page === 4) return finish(); toast(L.def.got, 5); hud(); if (page > 0) noise(P.x, P.z, 12); }
+function hud() {
+  $('goal').textContent = gotGoal && page < 4 ? 'Get back to the yellow way out' : L.def.goal; const b = []; for (const k in bag) if (bag[k]) b.push(`<span style="background:${LOCK[k]};color:#fff">${['', 'Blue', 'Red', 'Green'][k]} key</span>`);
+  b.push(`<span>Clues ${clueGot.length}/3</span>`); if (L.notes.length && !gotGoal) b.push(`<span>Code ${codeGot.map(c => c ?? '?').join(' ')}</span>`); if (L.levers.length) b.push(`<span>Levers ${levers}/3</span>`); $('bag').innerHTML = b.join('');
+  $('tool').textContent = tool === 'socks' ? 'Socks on' : `${tool === 'duck' ? 'Duck' : 'Flash'} ×${toolN}`; $('tool').hidden = tool === 'socks'; $('sneak').classList.toggle('on', sneak); $('run').classList.toggle('on', runTouch);
+}
+
+// ---------- Mr. Mothersole ----------
+const HALF = .92; // half of his view, in radians
+function sees() { if (P.hid) return false; const dx = P.x - N.x, dz = P.z - N.z, d = Math.hypot(dx, dz), D = MOOD[save.mood]; const r = P.lit > .2 ? D.see : P.sneakNow ? 2 : 2.9; if (d > r) return false; if (d > .9 && (dx * Math.sin(N.a) + dz * Math.cos(N.a)) / d < Math.cos(HALF)) return false; return clear(N.x, N.z, P.x, P.z); }
+function walk(tx, tz, sp, dt) {
+  N.think -= dt; if (!N.path || N.think <= 0) { N.path = findPath(N.x, N.z, tx, tz, true); N.think = .5; if (!N.path) return true; while (N.path.length > 1 && fat(N.x, N.z, ...N.path[1])) N.path.shift(); }
+  const g = N.path[0] || [tx, tz], dx = g[0] - N.x, dz = g[1] - N.z, d = Math.hypot(dx, dz); if (d < .12) { if (N.path.length > 1) { N.path.shift(); return false; } return true; }
+  const s = Math.min(d, sp * dt); N.x += dx / d * s; N.z += dz / d * s; turn(N, Math.atan2(dx, dz), dt * 7); return false;
+}
+const solidRect = (x0, z0, x1, z1, x, z, r) => { const cx = clamp(x, x0, x1), cz = clamp(z, z0, z1); return Math.hypot(cx - x, cz - z) < r; };
+function fat(ax, az, bx, bz) { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / .2); for (let i = 0; i <= n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n; if (isSafe(x, z)) return false; for (const r of L.opaque) if (solidRect(r.x0, r.z0, r.x1, r.z1, x, z, .27)) return false; for (const r of L.solids) if (solidRect(r.x0, r.z0, r.x1, r.z1, x, z, .2)) return false; } return true; }
+const turn = (o, a, k) => { o.a += Math.atan2(Math.sin(a - o.a), Math.cos(a - o.a)) * Math.min(1, k); };
+function brain(dt) {
+  const D = MOOD[save.mood], d = Math.hypot(P.x - N.x, P.z - N.z); let move = true; N.grace -= dt;
+  if (N.stun > 0) { N.stun -= dt; nb.userData.head.rotation.y = Math.sin(clock * 14) * .5; return pose(false, dt); }
+  const safe = isSafe(P.x, P.z); if (safe && N.mode === 'chase') { N.mode = 'look'; N.wait = 2.5; N.sus = 0; N.path = null; bark('lost'); }
+  const see = !safe && N.grace < 0 && sees();
+  if (see) { N.sus = Math.min(1, N.sus + dt * D.rate * (d < 3 ? 2.2 : 1)); N.last = [P.x, P.z]; } else if (N.mode !== 'chase') N.sus = Math.max(0, N.sus - dt * .25);
+  if (N.mode !== 'chase' && N.sus >= 1) { N.mode = 'chase'; N.lost = 0; N.path = null; sfx.spot(); bark('spot'); }
+  if (N.mode === 'chase') {
+    N.sus = 1; if (see) N.lost = 0; else N.lost += dt; const knows = see || N.lost < .7; if (knows && !P.hid) N.last = [P.x, P.z]; const t = P.hid && P.seen ? [P.hid.fx, P.hid.fz] : N.last, done = walk(...nearFree(...t), D.chase, dt);
+    if (P.hid && P.seen && Math.hypot(t[0] - N.x, t[1] - N.z) < .7) return caught(); if ((done && !knows) || N.lost > 4) { N.mode = 'look'; N.wait = 3; N.sus = .4; bark('lost'); }
+  } else if (N.mode === 'look') { move = false; N.a += Math.sin(clock * 2) * dt * 2.4; N.wait -= dt; if (N.wait <= 0) { N.mode = 'roam'; N.goal = null; N.path = null; } }
+  else if (N.mode === 'check') { if (walk(...N.goal, D.roam * 1.5, dt)) { N.mode = 'look'; N.wait = 2.2; } }
+  else if (N.mode === 'fix') {
+    const o = N.fix, isF = o === L.fuse; if (isF ? !(L.black > 0) : o.on === o.first || (L.black > 0)) { N.mode = 'roam'; N.goal = null; N.path = null; }
+    else if (Math.hypot(o.x - N.x, o.z - N.z) < 1.05 && clear(N.x, N.z, o.x, o.z) || walk(...N.goal, D.roam * 1.55, dt)) { move = false; turn(N, Math.atan2(o.x - N.x, o.z - N.z), dt * 8); N.wait -= dt; if (N.wait <= 0) { if (isF) L.black = 0; else { o.on = o.first; o.t = clock; } sfx.click(true); relight(); N.mode = 'look'; N.wait = 1.4; } }
+  } else {
+    // anything different from how he left it?
+    let fix = null; if (L.black > 0) fix = L.black < 11 && L.fuse; else { let b = 99; for (const l of L.lamps) if (l.on !== l.first && clock - l.t > 3.2 && !(L.def.lumen && L.lumen.lamp === l)) { const k = Math.hypot(l.x - N.x, l.z - N.z); if (k < b) { b = k; fix = l; } } }
+    if (fix) { const g = nearFree(fix.x, fix.z); if (findPath(N.x, N.z, ...g, true)) { N.mode = 'fix'; N.fix = fix; N.goal = g; N.path = null; N.wait = 1.1; if (d < 14) bark('lamp'); return; } }
+    if (N.wait > 0) { N.wait -= dt; move = false; N.a += Math.sin(clock * 1.4) * dt * 1.1; } else if (!N.goal) { const o = L.patrol.filter(p => Math.hypot(p[0] - N.x, p[1] - N.z) > 2 && findPath(N.x, N.z, ...p, true)); N.goal = o[Math.random() * o.length | 0] || L.home; N.path = null; } else if (walk(...N.goal, D.roam, dt)) { N.goal = null; N.wait = 1 + Math.random() * 1.5; }
+    N.sayT -= dt; if (N.sayT < 0) { N.sayT = 16 + Math.random() * 10; if (d < 9) bark('idle'); }
+  }
+  if (d < .72 && !P.hid && !safe && clear(N.x, N.z, P.x, P.z) && (N.mode === 'chase' || see || d < .45) && N.grace < 0) return caught();
+  nb.userData.head.rotation.y = N.mode === 'look' ? Math.sin(clock * 3) * .7 : 0; pose(move, dt);
+}
+function pose(mv, dt) { const hot = N.mode === 'chase', u = nb.userData, s = mv ? Math.sin(clock * (hot ? 13 : 6.5)) * (hot ? .8 : .45) : 0; nb.position.set(N.x, mv ? Math.abs(s) * .05 : 0, N.z); nb.rotation.set(hot ? .14 : 0, N.a, s * .05); u.legs[0].rotation.x = s; u.legs[1].rotation.x = -s; u.arms[0].rotation.x = hot ? -1.5 : -s; u.arms[1].rotation.x = hot ? -.7 : -.25 + s * .2; if (mv) { N.stepT -= dt; if (N.stepT < 0) { N.stepT = hot ? .25 : .5; const v = .22 * (1 - Math.hypot(P.x - N.x, P.z - N.z) / 13); if (v > .01) sfx.step(v); } } }
+
+// ---------- Lumen and the dust moths ----------
+function moveLumen() { const c = L.lumen.lamp; let b = null, bv = -1; for (const l of L.lamps) { const d = Math.hypot(l.x - c.x, l.z - c.z); if (l === c || !l.on || d > 8.5) continue; const v = (l.by || 0) * 100 + 9 - d; if (v > bv) { bv = v; b = l; } } if (b) { L.lumen.lamp = b; sfx.coo(); toast(b.last ? 'She sees the sky window!' : 'Lumen flutters to the next lamp!'); } else { sfx.coo(); toast('Lumen can’t see another lamp close by. Light one first.'); } }
+let lumT = 0; function lumenStep(dt) {
+  const u = L.lumen, w = u.g.userData.w; if (u.lamp) { const dx = u.lamp.x + .75 - u.x, dz = u.lamp.z + .35 - u.z, d = Math.hypot(dx, dz), fly = d > .1; if (fly) { const s = Math.min(d, dt * 3.4); u.x += dx / d * s; u.z += dz / d * s; turn(u.rot || (u.rot = { a: 0 }), Math.atan2(dx, dz), dt * 6); } else turn(u.rot || (u.rot = { a: 0 }), 0, dt * 3); u.y = (u.y || 0) + ((fly ? 1.5 : 0) - (u.y || 0)) * dt * 3; u.g.rotation.y = u.rot.a; w.forEach((j, i) => j.rotation.z = (i ? 1 : -1) * (fly ? Math.sin(clock * 16) * .7 : .35 + Math.sin(clock * 2) * .12)); lumT -= dt; if (fly && lumT < 0) { lumT = .08; paintLight(); } if (!fly && u.lamp.last && state === 'play') finish(); } else w.forEach((j, i) => j.rotation.z = (i ? 1 : -1) * (.4 + Math.sin(clock * 2) * .25)); u.g.position.set(u.x, (u.y || 0) + Math.sin(clock * 2.2) * .04, u.z);
+}
+function mothStep(dt) {
+  for (const m of L.moths) { m.cool -= dt; if (!lampLit(m.l)) { let b = null, bd = 99; for (const l of L.lamps) if (lampLit(l)) { const d = Math.hypot(l.x - m.x, l.z - m.z); if (d < bd) { bd = d; b = l; } } if (b) m.l = b; }
+    m.t += dt * 2.6; const tx = m.l.x + Math.cos(m.t) * .55, tz = m.l.z + Math.sin(m.t) * .55, k = Math.min(1, dt * 2.6); m.x += (tx - m.x) * k; m.z += (tz - m.z) * k; m.g.position.set(m.x, 1.2 + Math.sin(m.t * 2.3) * .16, m.z); m.g.rotation.y = -m.t; m.w.forEach((w, i) => w.rotation.z = (i ? 1 : -1) * Math.sin(clock * 26) * .8);
+    const near = lampLit(m.l) && !P.hid && Math.hypot(P.x - m.x, P.z - m.z) < 1.5; m.wait = near ? m.wait + dt : 0; if (m.wait > 1.3 && m.cool < 0) { m.cool = 6; sfx.moth(); toast('Eeeeee! The dust moths squealed!'); noise(P.x, P.z, 15); } }
+}
+
+// ---------- each moment of play ----------
+function input() { let x = stick.x, y = stick.y; if (keys.has('KeyA') || keys.has('ArrowLeft')) x--; if (keys.has('KeyD') || keys.has('ArrowRight')) x++; if (keys.has('KeyW') || keys.has('ArrowUp')) y--; if (keys.has('KeyS') || keys.has('ArrowDown')) y++; const l = Math.hypot(x, y); return l < .15 ? [0, 0] : l > 1 ? [x / l, y / l] : [x, y]; }
+function bump(o, r) { for (let k = 0; k < 2; k++) for (const list of [L.rects, L.solids, L.doors]) for (const q of list) { const b = q.rect || q; if (q.rect && q.open) continue; const cx = clamp(o.x, b.x0, b.x1), cz = clamp(o.z, b.z0, b.z1), dx = o.x - cx, dz = o.z - cz, d = Math.hypot(dx, dz); if (d >= r) continue; if (d > 1e-5) { o.x = cx + dx / d * r; o.z = cz + dz / d * r; } else o.x += .05; } }
+function step(dt) {
+  clock += dt; const [ix, iy] = input(), run = (runTouch || keys.has('ShiftLeft') || keys.has('ShiftRight')) && !sneak, len = Math.hypot(ix, iy); P.sneakNow = sneak;
+  if (L.black > 0) { L.black -= dt; if (L.black <= 0) { L.black = 0; relight(); } }
+  if (!P.hid && len) {
+    const sp = (sneak ? 1.55 : run ? 4.3 : 2.75) * len; P.x += ix * sp * dt; P.z += iy * sp * dt; bump(P, .23); turn(P, Math.atan2(ix, iy), dt * 14); P.mv = sp;
+    P.stepT -= dt; if (P.stepT <= 0) { P.stepT = sneak ? .5 : run ? .24 : .36; sfx.step(sneak ? .02 : run ? .12 : .05); if (run && tool !== 'socks') noise(P.x, P.z, 5.5); }
+    const c = idx(Math.floor(P.x), Math.floor(P.z)); if (c !== P.cell) { P.cell = c; if (L.cre.has(c) && !sneak && tool !== 'socks') { sfx.creak(); noise(P.x, P.z, 7.5); } }
+  } else P.mv = 0;
+  P.lit = P.hid ? 0 : lightAt(P.x, P.z);
+  const u = juno.userData, s = P.mv ? Math.sin(clock * (4 + P.mv * 3)) * Math.min(.9, .25 + P.mv * .16) : 0; juno.position.set(P.x, Math.abs(s) * .06, P.z); juno.rotation.y = P.a; juno.scale.y = sneak ? .84 : 1; u.legs[0].rotation.x = s; u.legs[1].rotation.x = -s; u.arms[0].rotation.x = -s; u.arms[1].rotation.x = s; u.head.rotation.z = Math.sin(clock * 1.7) * .04;
+  // pick things up by walking over them
+  if (!P.hid) {
+    const near = o => !o.got && Math.hypot(o.x - P.x, o.z - P.z) < .55, grab = o => { o.got = 1; o.g.visible = o.ring.visible = false; };
+    for (const c of L.clues) if (near(c)) { grab(c); clueGot.push(c.n); sfx.snap(); sfx.take(); say('Clue!', L.def.clues[c.n], 5.5); hud(); } for (const k of L.keys) if (near(k)) { grab(k); bag[k.id] = 1; sfx.take(); toast(`You got the ${['', 'blue', 'red', 'green'][k.id]} key!`); hud(); }
+    for (const k of L.notes) if (near(k)) { grab(k); codeGot[k.n] = code[k.n]; sfx.take(); toast(`Note ${k.n + 1}: the number is ${code[k.n]}`); hud(); }
+    if (!gotGoal && !L.safe && L.goal && Math.hypot(L.goal[0] - P.x, L.goal[1] - P.z) < (page === 4 ? 1.3 : .6)) { takeGoal(); if (state !== 'play') return; }
+    if (gotGoal && Math.hypot(L.exit[0] - P.x, L.exit[1] - P.z) < .8) return finish();
+  }
+  for (const d of ducks) if (d.t < 1) { d.t = Math.min(1, d.t + dt * 2.2); d.g.position.set(d.x0 + (d.x1 - d.x0) * d.t, Math.sin(d.t * 3.14) * 1, d.z0 + (d.z1 - d.z0) * d.t); if (d.t >= 1) { sfx.squeak(); noise(d.x1, d.z1, 13); } }
+  brain(dt); if (state !== 'play') return; mothStep(dt); if (L.lumen) lumenStep(dt);
+}
+function decor(dt) { // small movements that go on in every state
+  for (const o of [...L.clues, ...L.keys, ...L.notes, ...(L.gobj ? [L.gobj] : [])]) { o.g.position.y = o.base + Math.sin(clock * 2.6 + o.x) * .06; o.g.rotation.y = Math.sin(clock * 1.5 + o.x) * .5; }
+  for (const d of L.doors) { const k = d.open ? 1 : 0; d.sw = (d.sw || 0) + (k - (d.sw || 0)) * Math.min(1, dt * 5); d.h.rotation.y = d.sw * 1.75; } for (const v of L.levers) v.h.rotation.z += ((v.on ? -.7 : .7) - v.h.rotation.z) * Math.min(1, dt * 8);
+  if (trailT > 0) { trailT -= dt; trail.forEach((m, i) => m.position.y = .1 + Math.max(0, Math.sin(clock * 6 - i * .7)) * .16); if (trailT <= 0) clearTrail(); }
+}
+
+// the fan of floor he can see
+const FAN = 30, fanMesh = (c, o) => { const g = new T.BufferGeometry(), ix = []; g.setAttribute('position', new T.BufferAttribute(new Float32Array((FAN + 2) * 3), 3)); for (let i = 0; i < FAN; i++) ix.push(0, i + 1, i + 2); g.setIndex(ix); const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: c, transparent: true, opacity: o, side: T.DoubleSide, depthWrite: false })); m.frustumCulled = false; scene.add(m); return m; }, fanA = fanMesh('#ffd84a', .13), fanB = fanMesh('#ffe9a0', .3);
+const ring = new T.Mesh(new T.RingGeometry(.27, .34, 30), new T.MeshBasicMaterial({ transparent: true, opacity: .9, depthWrite: false })); ring.rotation.x = -Math.PI / 2; scene.add(ring);
+const arrow = new T.Group(); solid(arrow, m => m.add(new T.ConeGeometry(.13, .24, 4), '#ffe45a', 0, 0, 0, 1, 1, 1, Math.PI, 0, 0, 1)); scene.add(arrow);
+function fans() { const D = MOOD[save.mood], show = state === 'play' && N.stun <= 0; fanA.visible = fanB.visible = show; if (!show) return; for (const [m, R, y] of [[fanA, D.see, .045], [fanB, 2.9, .055]]) { const p = m.geometry.attributes.position; p.setXYZ(0, N.x, y, N.z); for (let i = 0; i <= FAN; i++) { const a = N.a - HALF + i / FAN * HALF * 2, dx = Math.sin(a) * R, dz = Math.cos(a) * R, t = cast(N.x, N.z, N.x + dx, N.z + dz); p.setXYZ(i + 1, N.x + dx * t, y, N.z + dz * t); } p.needsUpdate = true; } const c = N.mode === 'chase' ? '#ff3a4a' : N.sus > .05 ? '#ff9a3a' : '#ffd84a'; fanA.material.color.set(c); fanB.material.color.set(c); }
+
+// ---------- camera and drawing ----------
+const look = new T.Vector3(13, 0, 8), eye = new T.Vector3(); let last = 0, scareT = 0;
+function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); zoom = camera.aspect < 1 ? 1.25 : 1; } addEventListener('resize', resize); resize();
+function view(dt) {
+  const k = calm ? 1 : Math.min(1, dt * 4);
+  if (state === 'menu') { const a = calm ? .4 : Math.sin(clock * .12) * .5, port = camera.aspect < 1, r = port ? 47 : 37; look.set(L.w / 2 - (port ? 0 : 8), 0, L.h / 2 + (port ? 7 : 1)); eye.set(look.x + Math.sin(a) * r * .75, r * .72, look.z + Math.cos(a) * r * .75); camera.position.copy(eye); camera.lookAt(look); return; }
+  if (state === 'scare') { const f = [Math.sin(N.a), Math.cos(N.a)]; camera.position.set(N.x + f[0] * 1.25, 1.62, N.z + f[1] * 1.25); if (!calm) camera.position.x += Math.sin(clock * 70) * .02; camera.lookAt(N.x, 1.68, N.z); return; }
+  const far = state === 'intro' || state === 'done', tx = far ? L.w / 2 + (state === 'intro' && camera.aspect > 1.2 ? 7 : 0) : clamp(P.x, 5, L.w - 5), tz = far ? L.h / 2 : clamp(P.z, 3, L.h - 2.5), R = (far ? 30 : 13.5) * zoom * (far && camera.aspect < 1 ? 1.35 : 1); look.x += (tx - look.x) * k; look.z += (tz - look.z) * k; look.y = 0; camK += (R - camK) * k; eye.set(look.x, camK * .84, look.z + camK * .56); camera.position.copy(eye); camera.lookAt(look);
+}
+function draw(dt) {
+  if (popT < 2) popT = Math.min(2, popT + dt * (calm ? 9 : .9)); U.pop.value = popT; for (const c of world.children) if (!c.isGroup || c.children[0]?.material !== M.set) c.scale.y = (c.scale.x || 1) * clamp(popT * 1.4 - .5); nb.visible = juno.visible = popT > .7; if (P.hid) juno.visible = false; nb.scale.y = juno.visible || P.hid ? 1 : 0;
+  decor(dt); fans(); ring.visible = state === 'play' && !P.hid; ring.position.set(P.x, .06, P.z); ring.material.color.set(P.lit > .2 ? '#ffe45a' : '#7fa0ff');
+  const o = state === 'play' ? options() : null; arrow.visible = !!o; if (o) { const q = o.o || P.hid; arrow.position.set(q.x, 1.75 + Math.sin(clock * 5) * .08, q.z); $('use').textContent = touch ? o.t : `E  ${o.t}`; } $('use').hidden = !o;
+  if (state === 'play') { $('shade').textContent = P.hid ? 'Hidden' : isSafe(P.x, P.z) ? 'Safe zone' : P.lit > .2 ? 'In the light!' : 'In the shadows'; $('shade').className = P.hid || isSafe(P.x, P.z) || P.lit <= .2 ? 'dark' : ''; $('sus').style.width = N.sus * 100 + '%'; $('susb').style.opacity = N.sus > .02 ? 1 : 0; }
+  view(dt); renderer.render(scene, camera);
+}
+function frame(t) { requestAnimationFrame(frame); const dt = Math.min(.05, (t - last) / 1000 || .016); last = t; if (window.__hold) return; if (state === 'play') { step(dt); } else if (state !== 'pause' && state !== 'pad') clock += dt; if (state === 'scare') { scareT -= dt; const s = 1 + Math.sin(clock * 40) * .02; nb.userData.arms.forEach((a, i) => a.rotation.set(-2.4, 0, (i ? 1 : -1) * .7)); nb.scale.set(s, 1, s); if (scareT <= 0) afterScare(); }
+  if (state === 'done' && page === 5 && L.lumen) { L.lumen.g.position.y += dt * 1.6; L.lumen.g.userData.w.forEach((j, i) => j.rotation.z = (i ? 1 : -1) * Math.sin(clock * 11) * .7); }
+  if (state !== 'pause') music(state === 'play' && N.mode === 'chase'); if (subT > 0 && (subT -= dt) <= 0) $('sub').classList.remove('on'); if (toastT > 0 && (toastT -= dt) <= 0) $('toast').classList.remove('on'); draw(dt); }
+
+function caught() { if (state !== 'play') return; state = 'scare'; scareT = 1.25; blots++; sfx.scare(); if (P.hid) { P.hid = null; } juno.visible = false; N.a = Math.atan2(P.x - N.x, P.z - N.z); nb.rotation.set(0, N.a, 0); nb.userData.head.rotation.set(0, 0, 0); M.dyn.uniforms.add.value.setRGB(.55, .4, .4); U.red.value = .35; $('hud').hidden = true; $('blot').className = 'go'; }
+function afterScare() { M.dyn.uniforms.add.value.setRGB(.13, .13, .15); U.red.value = 0; nb.scale.set(1, 1, 1); Object.assign(P, { x: L.start[0], z: L.start[1], hid: null }); resetN(); state = 'play'; camK = 13.5 * zoom; look.set(P.x, 0, P.z); $('hud').hidden = false; toast('Ink blot! You got sent home. You keep everything you found.', 4); setTimeout(() => $('blot').className = '', 900); keys.clear(); }
+
+// ---------- diary screens ----------
+const show = id => { for (const p of ['menu', 'pages', 'how', 'entry', 'done', 'pause', 'pad']) $(p).hidden = p !== id; $('hud').hidden = !!id; };
+function menu() { state = 'menu'; if (!L || page !== 0 || L.n !== 0) loadPage(0); popT = 0; clearTrail(); nb.position.set(N.x, 0, N.z); juno.position.set(P.x, 0, P.z); show('menu'); $('mood').textContent = 'Neighbor: ' + MOOD[save.mood].n; $('go').textContent = Object.keys(save.s).length ? 'Open the diary' : 'Start snooping'; }
+function contents() { initAudio(); sfx.page(); $('list').innerHTML = PAGES.map((p, i) => { const s = starsOf(i); return `<button data-p="${i}"><b>Mission ${i + 1}</b><span>${p.title}</span><i aria-label="${s.slice(1).filter(Boolean).length} of 3 stickers">${s.slice(1).map(k => `<svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 2l3 7 7 .5-5.500 4.700 1.800 7.300L12 17.500 5.700 21.500l1.800-7.300L2 9.500 9 9z" fill="${k ? '#f2a51c' : 'none'}" stroke="${k ? '#b86a00' : '#8f7ac0'}" stroke-width="1.800" stroke-linejoin="round"/></svg>`).join('')}</i></button>`; }).join(''); for (const b of $('list').children) b.onclick = () => entry(+b.dataset.p); show('pages'); }
+function entry(n) { initAudio(); sfx.page(); loadPage(n); state = 'intro'; popT = 0; look.set(L.w / 2, 0, L.h / 2); camK = 40; $('eday').textContent = `Mission ${n + 1} · ${L.def.day}`; $('etitle').textContent = L.def.title; $('etext').textContent = L.def.intro; $('egoal').textContent = L.def.goal; $('tools').innerHTML = Object.entries(TOOLS).map(([k, t]) => `<button data-k="${k}" aria-pressed="${k === tool}"><b>${t.n}</b><span>${t.d}</span></button>`).join(''); for (const b of $('tools').children) b.onclick = () => { tool = b.dataset.k; tone(900, .05, { v: .1 }); for (const q of $('tools').children) q.setAttribute('aria-pressed', q === b); }; show('entry'); }
+function begin() { initAudio(); toolN = TOOLS[tool].c; sneak = runTouch = false; keys.clear(); state = 'play'; show(null); hud(); say('Juno:', page === 0 ? 'Yellow floor means he can see me. Stay in the blue shadows, and switch his lamps off.' : L.def.goal + '.', 6); }
+function finish() {
+  state = 'done'; sfx.win(); clearTrail(); if (P.hid) leave(); const s = [...starsOf(page)]; s[0] = 1; if (clueGot.length === 3) s[1] = 1; if (blots === 0) s[3] = 1; save.s[page] = s; keep(); const d = L.def;
+  $('dtitle').textContent = page === 4 ? 'I found HER.' : page === 5 ? 'She flew!' : 'Mission complete!'; $('dtext').textContent = page === 4 ? 'She is as big as a sofa and as soft as a bath towel. A baby moth. He calls her Lumen. All those lamps were for her.' : page === 5 ? ENDING : 'You got ' + d.item + ' out without waking the whole street.';
+  $('clist').innerHTML = d.clues.map((c, i) => `<li${clueGot.includes(i) ? '' : ' class="miss"'}>${clueGot.includes(i) ? c : 'A clue you missed'}</li>`).join(''); $('dwhy').textContent = ''; $('ask').hidden = !d.q; $('dq').textContent = d.q || '';
+  if (d.q) { $('ans').innerHTML = d.a.map((a, i) => `<button data-i="${i}">${a}</button>`).join(''); for (const b of $('ans').children) b.onclick = () => { const ok = +b.dataset.i === d.right; for (const q of $('ans').children) q.disabled = true; b.className = ok ? 'yes' : 'nope'; if (ok) { s[2] = 1; save.s[page] = s; keep(); sfx.take(); } else { sfx.no(); $('ans').children[d.right].className = 'yes'; } $('dwhy').textContent = (ok ? 'Sticker earned! ' : 'Not quite. ') + d.why; stickers(s); }; } else { s[2] = 1; save.s[page] = s; keep(); }
+  stickers(s); $('next').textContent = page < 5 ? 'Next mission' : 'Back to the diary'; setTimeout(() => show('done'), page > 3 ? 2200 : 700); $('hud').hidden = true;
+}
+function stickers(s) { $('dst').innerHTML = ['All 3 clues', 'Right idea', 'No ink blots'].map((t, i) => `<span class="${s[i + 1] ? 'on' : ''}">${t}</span>`).join(''); }
+$('go').onclick = contents; $('toc').onclick = contents; $('howb').onclick = () => show('how'); $('hback').onclick = $('pback').onclick = () => { state === 'menu' ? show('menu') : menu(); }; $('begin').onclick = begin; $('eback').onclick = contents; $('next').onclick = () => page < 5 ? entry(page + 1) : contents();
+$('mood').onclick = () => { save.mood = (save.mood + 1) % 3; keep(); $('mood').textContent = 'Neighbor: ' + MOOD[save.mood].n; };
+const pauseGame = () => { if (state === 'play') { state = 'pause'; show('pause'); } }; $('pauseb').onclick = pauseGame; $('resume').onclick = () => { state = 'play'; show(null); }; $('again').onclick = () => entry(page); $('quit').onclick = contents; $('snd').onclick = () => { muted = !muted; if (master) master.gain.value = muted ? 0 : .7; $('snd').textContent = muted ? 'Sound off' : 'Sound on'; };
+$('use').onclick = use; $('hintb').onclick = hint; $('tool').onclick = useTool; $('sneak').onclick = () => { sneak = !sneak; runTouch = false; hud(); }; $('run').onclick = () => { runTouch = !runTouch; sneak = false; hud(); };
+addEventListener('keydown', e => { if (e.repeat || e.ctrlKey || e.metaKey) return; if (state === 'pad') { if (e.key >= '1' && e.key <= '9') press(+e.key); if (e.code === 'Escape') $('padx').click(); return; } if (state === 'pause' && (e.code === 'Escape' || e.code === 'KeyP')) return $('resume').click(); if (state !== 'play') return; if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); keys.add(e.code); if (e.code === 'KeyE' || e.code === 'Space') use(); if (e.code === 'KeyF') useTool(); if (e.code === 'KeyH') hint(); if (e.code === 'KeyC') { sneak = !sneak; hud(); } if (e.code === 'Escape' || e.code === 'KeyP') pauseGame(); });
+addEventListener('keyup', e => keys.delete(e.code)); addEventListener('blur', () => { keys.clear(); pauseGame(); });
+let sid = null; const st = $('stick'), nub = $('nub'), drop = () => { sid = null; stick.x = stick.y = 0; nub.style.transform = ''; }; st.onpointerdown = e => { sid = e.pointerId; st.setPointerCapture(sid); st.onpointermove(e); }; st.onpointermove = e => { if (e.pointerId !== sid) return; const r = st.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } stick.x = x; stick.y = y; nub.style.transform = `translate(${x * 42}px,${y * 42}px)`; }; st.onpointerup = st.onpointercancel = drop;
+
+menu(); $('load').remove(); requestAnimationFrame(frame);
+document.fonts?.load('40px "Love Ya Like A Sister"').then(() => { paper = null; buildBook(L.w, L.h); }).catch(() => {});
+window.__juno = { get: () => ({ state, page, P, N, L, bag, gotGoal, levers, blots, clueGot, code, codeGot }), step, draw, entry, begin, nextGoal, options, use, press, keys, findPath, caught, menu, setSneak: v => sneak = v, setTool: t => tool = t };
+
+</script></body></html>

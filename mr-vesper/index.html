@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Shh! Mr. Vesper</title>
+<meta name="claude:search" content="Shh! Mr. Vesper is a 3D first-person sneaking game where a neighbor who has bottled every sound on the street hunts you by ear. Walk on rugs, avoid creaky boards, throw toys to trick him, win back sound jars and use them as powers. Works on computers and phones.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@500;800&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#1b1030;--pap:#f7efdc;--gold:#ffc94a;--plum:#7b2d6b;--teal:#2c8c85}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;background:var(--ink);color:var(--ink);font:500 17px/1.4 Grandstander,system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+h1{font-weight:800;font-size:clamp(38px,7vw,78px);line-height:1;color:var(--gold);text-shadow:0 5px 0 var(--plum),0 8px 24px #000}h2{font-size:28px;line-height:1.1}
+button{font:800 17px Grandstander,system-ui,sans-serif;color:var(--ink);background:var(--pap);border:3px solid var(--ink);border-radius:14px;min-height:46px;padding:6px 16px;cursor:pointer;box-shadow:0 4px 0 #0008}button:focus-visible{outline:4px solid var(--teal)}
+.go{background:var(--gold);font-size:21px}.row{display:flex;flex-wrap:wrap;gap:12px}
+.panel{position:fixed;inset:0;display:grid;place-items:center;padding:16px;overflow:auto;touch-action:pan-y}
+.box{width:min(560px,100%);max-height:100%;overflow:auto;display:grid;gap:14px;background:var(--pap);border:4px solid var(--ink);border-radius:22px;padding:22px;touch-action:pan-y}ul{padding-left:20px;display:grid;gap:6px}
+#menu>div{display:grid;gap:18px;justify-items:center;text-align:center;max-width:640px}#menu p{background:#f7efdcee;border-radius:12px;padding:8px 14px}#menu .row{justify-content:center}
+#hud{position:fixed;inset:0;pointer-events:none}#hud button{pointer-events:auto}
+#tl{position:absolute;left:12px;top:12px;display:grid;gap:6px;justify-items:start;max-width:min(60vw,420px)}#goal,#held{background:var(--pap);border:3px solid var(--ink);border-radius:12px;padding:4px 12px}#held{background:var(--gold)}
+#tr{position:absolute;right:12px;top:12px;display:flex;gap:8px}
+#jars{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:8px}#jars button{min-width:86px;position:relative;overflow:hidden}#jars button:disabled{opacity:.4;cursor:default}#jars i{position:absolute;left:0;bottom:0;height:6px;background:var(--teal)}
+#keyhole{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#dot{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 6px #000;transition:.12s}#ring{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;pointer-events:none;background:conic-gradient(#ffe08a var(--p,0deg),rgba(255,255,255,.2) 0);-webkit-mask:radial-gradient(circle,transparent 15px,#000 16px);mask:radial-gradient(circle,transparent 15px,#000 16px)}
+#dot.on{width:12px;height:12px;margin:-6px;box-shadow:0 0 12px 4px #fff}
+#prompt{position:absolute;left:50%;top:calc(50% + 20px);transform:translateX(-50%);color:#fff;text-shadow:0 2px 6px #000,0 0 3px #000;font-weight:800;white-space:nowrap}
+#mode{position:absolute;left:50%;top:70px;transform:translateX(-50%);border-radius:20px;padding:3px 16px;background:#000a;color:#fff;font-weight:800;white-space:nowrap}#mode.bad{background:#c62f4e}#mode.warn{background:var(--gold);color:var(--ink)}#mode.good{background:var(--teal)}
+#say{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);width:max-content;max-width:min(92vw,620px);text-align:center;background:#1b1030ee;color:#fff;border-radius:14px;padding:8px 16px;opacity:0;transition:opacity .2s;pointer-events:none}#say.on{opacity:1}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
+#shh{position:fixed;inset:0;display:grid;place-items:center;font-weight:800;font-size:clamp(80px,22vw,240px);color:#fff;text-shadow:0 8px 0 var(--plum),0 0 40px #000;pointer-events:none;padding-top:30vh}
+#stick{display:none;position:absolute;left:18px;bottom:90px;width:130px;height:130px;border-radius:50%;background:#1b103066;border:3px solid #fff9;pointer-events:auto;touch-action:none}#nub{position:absolute;inset:35px;border-radius:50%;background:var(--pap);pointer-events:none}
+#pad{display:none;position:absolute;right:14px;bottom:90px;gap:10px;justify-items:end}#pad button{min-width:104px;min-height:58px}.touch #stick{display:block}.touch #pad{display:grid}#sneak.on{background:var(--teal);color:#fff}
+#load{position:fixed;inset:0;display:grid;place-items:center;color:#fff;background:var(--ink);text-align:center;padding:20px}
+@media(max-width:600px){#mode{top:128px}#tl{max-width:62vw;font-size:14px}#say{bottom:250px}#tr button{font-size:14px;padding:4px 9px}#jars button{min-width:70px;font-size:14px;padding:4px 8px}}
+@media(max-height:460px){.touch #stick{bottom:14px}.touch #pad{bottom:14px}#say{bottom:70px;max-width:44vw}}
+</style></head><body>
+<canvas id="c" aria-label="Game view"></canvas>
+<svg id="keyhole" hidden viewBox="-50 -50 100 100" aria-hidden="true"><path fill="#07040d" fill-rule="evenodd" d="M-999-999H999V999H-999ZM-9 5.6A18 18 0 1 1 9 5.6L17 34H-17Z"/></svg>
+<div id="hud" hidden><div id="tl"><div id="goal"></div><div id="held" hidden></div></div><div id="tr"><button id="hintb">Hint</button><button id="pauseb">Pause</button></div>
+<div id="mode"></div><div id="ring" hidden></div><div id="dot"></div><div id="prompt"></div><div id="jars"></div>
+<div id="stick"><div id="nub"></div></div><div id="pad"><button id="peekb" hidden>Peek</button><button id="useb">Hold to use</button><button id="dropb">Drop (hold: throw)</button><button id="sneak">Sneak</button></div></div>
+<div id="say" role="status"></div><div id="shh" hidden>SHH!</div><div id="flash"></div>
+<div id="menu" class="panel" hidden><div><h1>Shh! Mr.&nbsp;Vesper</h1><p>Pennywhistle Lane has gone silent. No barking, no birds, no music. The tall man at number 7 has been collecting jars.</p><div class="row"><button id="play" class="go">Play</button><button id="cont">Keep going</button><button id="diff"></button><button id="howb">How to play</button></div><p>Created by Ishaan</p></div></div>
+<div id="story" class="panel" hidden><div class="box"><h2 id="stitle"></h2><p id="stext"></p><div class="row"><button id="snext" class="go">Next</button><button id="sskip">Skip</button></div></div></div>
+<div id="how" class="panel" hidden><div class="box"><h2>How to play</h2><ul><li><b>Hold click</b> to use, open, grab or hide. Look right at the thing until the ring fills.</li><li><b>E</b> drops what you hold. Hold E, then let go, to throw it.</li><li>WASD or arrows move, the mouse looks, Shift runs, C sneaks.</li><li>Keys 1, 2 and 3 open a sound jar you have won back.</li><li>Phone: the left stick moves, drag to look, and use the buttons. Tap something to use it.</li><li><b>F</b> looks through the keyhole of a closed door. Press F again to stop. On a phone, use the Peek button.</li><li>Your own house is a safe zone. He cannot come in or hear you there.</li><li>Mr. Vesper can hardly see, but he hears everything. Rugs are quiet. Pale boards with nails creak. Running is loud.</li><li>Every noise makes a ring on the floor. If the ring reaches him, he comes.</li></ul><button id="hback" class="go">Back</button></div></div>
+<div id="pause" class="panel" hidden><div class="box" style="width:min(340px,100%)"><h2>Paused</h2><button id="resume" class="go">Keep playing</button><button id="snd"></button><button id="quit">Main menu</button></div></div>
+<div id="end" class="panel" hidden><div class="box"><h2>The lane can hear again!</h2><p id="etext"></p><p id="estat"></p><div class="row"><button id="again" class="go">Play again</button><button id="emenu">Main menu</button></div></div></div>
+<div id="load">Tiptoeing to number 7…</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+// ---------- the map ----------
+// # wall   . boards   , rug (silent)   x creaky board   D door   W open window (crawl)   L front door   g grass   S tall shelf
+const HERO = 'Leo';
+const MAP = [
+  '#####################' + '##########',
+  '#....,,...#..S...S..#' + '#...x...S#',
+  '#..,,,,...#..S...S..#' + '#..S..x..#',
+  '#..,,,,...#..S...S..#' + '#x.S..,,.#',
+  '#..,,,,...#.........#' + '#..S.x,,.#',
+  '#....x....#....x....#' + '#........#',
+  '####D##########D#####' + '##########',
+  '#.,,,x,,,,x,,,,x,,,,#' + '##########',
+  '#....x.....x....x...#' + '##########',
+  '###D######D######D###' + '##########',
+  '#......#.,,,.#..,,..#' + '#,,..S...#',
+  '#......#.,,,.#.,,,,.#' + '#..S.S.x.#',
+  '###W######L##########' + '#..S.....#',
+  '#gggggggggggggggggggg' + '#x...S...#',
+  '#gggggggggggggggggggg' + '#..S.S...#',
+  '#gggggggggggggggggggg' + '#....,,,,#',
+  '#gggggggggggggggggggg' + '##########',
+  '##########D##########' + '##########',
+  '#####...........#####' + '##########',
+  '#####...,,,,,...#####' + '##########',
+  '#####...,,,,,...#####' + '##########',
+  '#####...........#####' + '##########',
+  '#####################' + '##########'
+];
+// ladders and hatches: stepping through takes you to the other end
+const PORTALS = {
+  ladder: { a: [1, 7], b: [22, 5], open: 'ladder' },
+  hatch: { a: [6, 10], b: [22, 10], open: 'hatch' }
+};
+// things in the house: [column, row]
+const PLACE = {
+  start: [10, 20], home: [10, 20],
+  bed: [6, 21], table: [14, 19],
+  hides: [[1, 1], [19, 2], [1, 5], [19, 10], [29, 14], [28, 1]],
+  jarBark: [18, 1], pole: [19, 11], jarLull: [29, 5], note: [23, 5], piano: [5, 1], jarThunder: [2, 3], great: [28, 12],
+  toys: [[2, 10], [11, 8], [18, 4], [14, 11], [8, 4], [27, 3], [23, 14], [13, 16], [13, 21]],
+  her: [10, 7],
+  patrol: [[2, 8], [10, 7], [18, 8], [4, 4], [8, 2], [12, 4], [18, 3], [15, 1], [3, 10], [10, 10], [17, 10]]
+};
+
+// ---------- helpers ----------
+const $ = id => document.getElementById(id), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), C = 1.6, H = 3;
+const W = MAP[0].length, R = MAP.length, touch = matchMedia('(pointer:coarse)').matches;
+if (touch) document.body.classList.add('touch');
+const at = (c, r) => (MAP[r] && MAP[r][c]) || '#';
+const pos = ([c, r]) => ({ x: (c + .5) * C, z: (r + .5) * C });
+const cellOf = p => [Math.floor(p.x / C), Math.floor(p.z / C)];
+const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const any = a => a[Math.random() * a.length | 0];
+const load = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } };
+
+// ---------- sound ----------
+let AC, out, muted = false, beat = 0;
+function initAudio() { try { if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); out = AC.createGain(); out.connect(AC.destination); } AC.resume(); out.gain.value = muted ? 0 : .6; } catch { } }
+function tone(f, d, v = .2, type = 'sine', when = 0, to = f) {
+  if (!AC) return; const t = AC.currentTime + when, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + d);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(.0002, v), t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(g).connect(out); o.start(t); o.stop(t + d + .05);
+}
+function noise(d, v = .2, freq = 800, when = 0) {
+  if (!AC) return; const n = Math.ceil(AC.sampleRate * d), b = AC.createBuffer(1, n, AC.sampleRate), a = b.getChannelData(0);
+  for (let i = 0; i < n; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = b; f.type = 'lowpass'; f.frequency.value = freq; g.gain.value = v;
+  s.connect(f).connect(g).connect(out); s.start(AC.currentTime + when);
+}
+const SFX = {
+  step: v => noise(.07, v, 500), creak: () => { tone(230, .35, .12, 'sawtooth', 0, 130); tone(180, .25, .08, 'square', .1, 260); },
+  door: () => { tone(120, .3, .12, 'triangle', 0, 80); noise(.12, .25, 300, .2); }, clatter: () => { for (let i = 0; i < 5; i++) { tone(500 + Math.random() * 900, .1, .12, 'square', i * .07); noise(.05, .3, 3000, i * .07); } },
+  bark: () => { for (const w of [0, .28, .7]) { tone(420, .14, .3, 'sawtooth', w, 180); noise(.1, .3, 1500, w); } },
+  thunder: () => { noise(2.2, 1, 260); noise(.3, .6, 2500); tone(60, 1.8, .4, 'sine', .1, 30); },
+  lull: () => [523, 659, 784, 659, 587, 698, 523].forEach((f, i) => tone(f, .7, .14, 'sine', i * .38)),
+  shh: () => noise(1.1, .7, 5000), huh: () => { tone(300, .18, .2, 'triangle'); tone(450, .25, .2, 'triangle', .16); },
+  got: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .25, .2, 'triangle', i * .11)),
+  key: n => tone([392, 494, 587, 740][n], .6, .3, 'triangle')
+};
+// a soft music-box tune of our own; it quickens when he chases
+function music(dt) { beat -= dt; if (beat > 0 || !AC) return; const chase = her.mode === 'chase'; beat = chase ? .22 : .9; const n = chase ? [196, 207, 196, 233] : [330, 392, 440, 392, 294, 330, 247, 294]; music.i = ((music.i || 0) + 1) % n.length; tone(n[music.i], chase ? .2 : .8, chase ? .09 : .045, chase ? 'sawtooth' : 'sine'); }
+
+// ---------- scene ----------
+const renderer = new T.WebGLRenderer({ canvas: $('c'), antialias: false, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, touch ? 1.1 : 1.35));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+const scene = new T.Scene(); scene.fog = new T.Fog('#121726', 18, 52);
+const camera = new T.PerspectiveCamera(68, 1, .05, 120); camera.rotation.order = 'YXZ'; scene.add(camera);
+{ const pm = new T.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .34; }
+
+// ---------- materials ----------
+const loader = new T.TextureLoader();
+const photo = async (name, srgb) => { try { const t = await loader.loadAsync(`tex/${name}.jpg`); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = T.SRGBColorSpace; return t; } catch { return null; } };
+const [woodC, woodB, woodR, brickC, brickB, brickR, grassC] = await Promise.all([photo('wood', 1), photo('wood_bump'), photo('wood_rough'), photo('brick', 1), photo('brick_bump'), photo('brick_rough'), photo('grass', 1)]);
+const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: true })]; };
+function tex(w, h, paint, srgb = true) { const [c, g] = canvas(w, h); paint(g, w, h); const t = new T.CanvasTexture(c); if (srgb) t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t; }
+// a bumpy-surface map worked out from a grey height picture
+function normalFrom(w, h, paint, k) {
+  const [c, g] = canvas(w, h); paint(g, w, h); const a = g.getImageData(0, 0, w, h).data, o = g.createImageData(w, h), at_ = (x, y) => a[(((y + h) % h) * w + (x + w) % w) * 4] / 255;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const dx = (at_(x - 1, y) - at_(x + 1, y)) * k, dy = (at_(x, y + 1) - at_(x, y - 1)) * k, l = Math.hypot(dx, dy, 1), i = (y * w + x) * 4; o.data[i] = (dx / l * .5 + .5) * 255; o.data[i + 1] = (dy / l * .5 + .5) * 255; o.data[i + 2] = (1 / l * .5 + .5) * 255; o.data[i + 3] = 255; }
+  g.putImageData(o, 0, 0); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; return t;
+}
+const speck = (g, w, h, n, a = .08) => { for (let i = 0; i < n; i++) { g.fillStyle = Math.random() < .5 ? `rgba(0,0,0,${a})` : `rgba(255,255,255,${a})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } };
+const std = o => new T.MeshStandardMaterial({ roughness: .7, ...o });
+const weave = normalFrom(256, 256, (g, w, h) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 4) for (let x = 0; x < w; x += 4) { g.fillStyle = (x + y) % 8 ? '#b8b8b8' : '#585858'; g.fillRect(x, y, 3, 3); } speck(g, w, h, 4000, .2); }, 1.6);
+const plaster = normalFrom(256, 256, (g, w, h) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); speck(g, w, h, 9000, .12); }, 2);
+// wallpaper above a panelled wooden wainscot
+function wallpaper(base, motif, panel) {
+  const shapes = (g, fill) => { g.fillStyle = fill; for (let row = 0; row < 8; row++) for (let i = 0; i < 4; i++) { const x = i * 128 + (row % 2) * 64 + 32, y = row * 96 + 40; for (let p = 0; p < 4; p++) { g.beginPath(); g.ellipse(x + Math.cos(p * 1.571) * 13, y + Math.sin(p * 1.571) * 20, p % 2 ? 6 : 11, p % 2 ? 17 : 6, 0, 0, 7); g.fill(); } } };
+  const panels = (g, lo, hi) => { for (let x = 0; x < 512; x += 256) { g.strokeStyle = lo; g.lineWidth = 10; g.strokeRect(x + 30, 800, 196, 175); g.strokeStyle = hi; g.lineWidth = 6; g.strokeRect(x + 40, 810, 176, 155); } };
+  const map = tex(512, 1024, g => { g.fillStyle = base; g.fillRect(0, 0, 512, 1024); for (let x = 0; x < 512; x += 64) { g.fillStyle = 'rgba(0,0,0,.09)'; g.fillRect(x, 0, 26, 760); } shapes(g, motif); g.fillStyle = panel; g.fillRect(0, 760, 512, 264); panels(g, 'rgba(0,0,0,.4)', 'rgba(255,230,200,.18)'); g.fillStyle = 'rgba(255,235,205,.3)'; g.fillRect(0, 760, 512, 12); g.fillStyle = 'rgba(0,0,0,.4)'; g.fillRect(0, 778, 512, 8); speck(g, 512, 1024, 14000, .07); const s = g.createLinearGradient(0, 0, 0, 1024); s.addColorStop(0, 'rgba(0,0,0,.3)'); s.addColorStop(.18, 'rgba(0,0,0,0)'); s.addColorStop(.94, 'rgba(0,0,0,0)'); s.addColorStop(1, 'rgba(0,0,0,.35)'); g.fillStyle = s; g.fillRect(0, 0, 512, 1024); });
+  const normalMap = normalFrom(512, 1024, g => { g.fillStyle = '#707070'; g.fillRect(0, 0, 512, 1024); shapes(g, '#868686'); g.fillStyle = '#909090'; g.fillRect(0, 760, 512, 264); g.fillStyle = '#e0e0e0'; g.fillRect(0, 760, 512, 18); panels(g, '#202020', '#e0e0e0'); speck(g, 512, 1024, 9000, .06); }, 3);
+  return std({ map, normalMap, roughness: .82 });
+}
+const brick = std({ map: brickC, bumpMap: brickB, bumpScale: 3, roughnessMap: brickR, roughness: 1, color: '#c9b4a8' });
+const M = {
+  wall: wallpaper('#4d5a52', 'rgba(206,184,130,.3)', '#3b2a22'), cosy: wallpaper('#c9b492', 'rgba(150,70,60,.35)', '#e6dccb'), brick,
+  plank: std({ map: woodC, bumpMap: woodB, bumpScale: 2, color: '#a88a6c', roughness: .85 }),
+  floor: std({ map: woodC, bumpMap: woodB, bumpScale: 1.5, roughnessMap: woodR, roughness: .9, color: '#c9ab8d' }),
+  creak: std({ map: woodC, bumpMap: woodB, bumpScale: 4, color: '#fff0d0', roughness: .75 }),
+  rug: std({ map: tex(512, 512, (g, w, h) => { g.fillStyle = '#6e1f27'; g.fillRect(0, 0, w, h); for (let y = 0; y <= h; y += 128) for (let x = 0; x <= w; x += 128) { for (const [r, c] of [[58, '#1f2f4d'], [44, '#c6a366'], [34, '#6e1f27'], [20, '#e3d3ab'], [10, '#1f2f4d']]) { g.fillStyle = c; g.beginPath(); for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, q = k % 2 ? r * .7 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.fill(); } g.fillStyle = '#c6a366'; g.fillRect(x + 62, y + 62, 6, 6); } speck(g, w, h, 30000, .14); }), normalMap: weave, roughness: 1 }),
+  grass: std({ map: grassC, color: '#7d9472', roughness: 1 }),
+  ceil: std({ color: '#cfc6b6', normalMap: plaster, roughness: .95 }),
+  trim: std({ color: '#e2d8c4', roughness: .45 }),
+  wood: std({ map: woodC, bumpMap: woodB, color: '#9a6a48', roughness: .42 }), dark: std({ map: woodC, bumpMap: woodB, color: '#5a3a2a', roughness: .38 }),
+  brass: std({ color: '#c9a24e', metalness: 1, roughness: .28 }), gold: std({ color: '#e8b83e', metalness: .7, roughness: .32 }),
+  dress: new T.MeshPhysicalMaterial({ color: '#43173a', roughness: .8, sheen: 1, sheenColor: '#b56a9f', sheenRoughness: .45, normalMap: weave, side: T.DoubleSide }),
+  lace: std({ color: '#e9e1d2', normalMap: weave, roughness: .9 }),
+  skin: new T.MeshPhysicalMaterial({ color: '#d9a58a', roughness: .52, sheen: .4, sheenColor: '#ffb9a0', normalMap: plaster, normalScale: new T.Vector2(.25, .25) }),
+  lip: std({ color: '#8d3b44', roughness: .35 }), hair: std({ color: '#b9b7bd', roughness: .38, metalness: .25 }),
+  black: new T.MeshPhysicalMaterial({ color: '#0d0b10', roughness: .12, clearcoat: 1 }), white: std({ color: '#ece7dc', roughness: .35 }),
+  red: std({ color: '#8e2233', roughness: .4 }), teal: std({ color: '#1f6660', roughness: .45 }), leaf: std({ color: '#2f4d2c', normalMap: weave, roughness: .9 }), blue: std({ color: '#2b4c86', normalMap: weave, roughness: .8 }),
+  glass: new T.MeshPhysicalMaterial({ color: '#dff0ff', transparent: true, opacity: .22, roughness: .03, metalness: 0, clearcoat: 1, envMapIntensity: 4, depthWrite: false })
+};
+const col = c => std({ color: c, roughness: .35 }), lam = o => std(o);
+
+// ---------- shapes ----------
+const geoBox = new T.BoxGeometry(1, 1, 1), geoSph = new T.SphereGeometry(1, 28, 20), geoCyl = new T.CylinderGeometry(1, 1, 1, 28), geoCone = new T.ConeGeometry(1, 1, 28), rounded = {};
+function mesh(geo, mat, parent, x, y, z, sx = 1, sy = 1, sz = 1) { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); parent.add(m); return m; }
+// boxes get softly rounded edges, so they catch the light like real furniture
+const box = (p, mat, x, y, z, w, h, d) => { const k = [w, h, d].map(v => v.toFixed(3)).join(); return mesh(rounded[k] || (rounded[k] = new RoundedBoxGeometry(w, h, d, 2, Math.min(.025, w / 3, h / 3, d / 3))), mat, p, x, y, z); };
+const ball = (p, mat, x, y, z, a, b = a, c = a) => mesh(geoSph, mat, p, x, y, z, a, b, c);
+const tube = (p, mat, x, y, z, r, h) => mesh(geoCyl, mat, p, x, y, z, r, h, r);
+const group = (parent, x = 0, y = 0, z = 0) => { const g = new T.Group(); g.position.set(x, y, z); parent.add(g); return g; };
+// many still pieces drawn as one, per material
+function bake(root) {
+  const by = new Map(); root.updateMatrixWorld(true);
+  root.traverse(o => { if (!o.isMesh) return; const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); g.applyMatrix4(o.matrixWorld); if (!by.has(o.material)) by.set(o.material, []); by.get(o.material).push(g); });
+  root.removeFromParent(); for (const [mat, list] of by) { const m = new T.Mesh(mergeGeometries(list), mat); m.castShadow = m.receiveShadow = true; scene.add(m); }
+}
+
+// ---------- build the house ----------
+function instanced(cells, geo, mat, fn) { const m = new T.InstancedMesh(geo, mat, cells.length), o = new T.Object3D(); cells.forEach(([c, r], i) => { o.position.set((c + .5) * C, 0, (r + .5) * C); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); fn(o, c, r, i); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.castShadow = m.receiveShadow = true; scene.add(m); return m; }
+const found = ch => { const a = []; MAP.forEach((row, r) => [...row].forEach((v, c) => { if (ch.includes(v)) a.push([c, r]); })); return a; };
+const flat = new T.PlaneGeometry(C, C).rotateX(-Math.PI / 2);
+const yard = (c, r) => c < 21 && r > 12 && r < 17;
+const home = (c, r) => c < 21 && r >= 17; // Leo's house: Mr. Vesper can never come in, or hear what happens there
+instanced(found('.DWLS'), flat, M.floor, (o, c, r) => { o.rotation.y = 0; }); instanced(found('x'), flat, M.creak, o => o.position.y = .004); instanced(found(','), flat, M.floor, () => { });
+instanced(found(','), new T.PlaneGeometry(C, C).rotateX(-Math.PI / 2), M.rug, o => o.position.y = .012); instanced(found('g'), flat, M.grass, () => { });
+{ // nail heads and a crack mark the creaky boards
+  const nails = found('x').flatMap(([c, r]) => [[-.6, -.6], [.6, -.6], [-.6, .6], [.6, .6], [0, -.6], [0, .6]].map(([a, b]) => [c + a / C, r + b / C]));
+  instanced(nails, new T.SphereGeometry(.028, 8, 6), std({ color: '#2a2622', metalness: .9, roughness: .4 }), o => o.position.y = .008);
+}
+{ const all = found('#'), isYardEdge = ([c, r]) => c < 21 && r > 12 && r < 17, box_ = new T.BoxGeometry(C, H, C), tall = o => o.position.y = H / 2;
+  // box faces are +x, -x, up, down, +z, -z
+  const sets = [
+    [([c, r]) => (c > 21 && r >= 9 && r < 18) || (c === 21 && r > 12 && r < 17), brick], [([c, r]) => c > 21 && r < 9, M.plank],
+    [([c, r]) => c <= 20 && r === 12, [M.wall, M.wall, M.wall, M.wall, brick, M.wall]],
+    [([c, r]) => c <= 20 && r === 17, [M.cosy, M.cosy, M.cosy, M.cosy, M.cosy, brick]],
+    [([c, r]) => c < 21 && r > 17, M.cosy], [() => true, M.wall]];
+  const left = all.filter(c => !isYardEdge(c));
+  for (const [test, mat] of sets) { const mine = left.filter(c => !c.done && test(c)); mine.forEach(c => c.done = true); if (mine.length) instanced(mine, box_, mat, tall); }
+}
+instanced(found('.,xDWLS').filter(([c, r]) => !yard(c, r)), new T.PlaneGeometry(C, C).rotateX(Math.PI / 2), M.ceil, o => o.position.y = H);
+// skirting boards, ceiling mouldings and soft shading where walls meet floor and ceiling
+{ const edges = [];
+  for (const [c, r] of found('.,xSWDL')) { if (yard(c, r)) continue; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (at(c + dx, r + dz) === '#') edges.push([c, r, dx, dz]); }
+  const along = (y, inset) => (o, c, r, i) => { const [, , dx, dz] = edges[i]; o.position.set((c + .5) * C + dx * (C / 2 - inset), y, (r + .5) * C + dz * (C / 2 - inset)); o.rotation.y = dx ? Math.PI / 2 : 0; };
+  instanced(edges, new T.BoxGeometry(C, .14, .035), M.dark, along(.07, .017)); instanced(edges, new T.BoxGeometry(C, .09, .07), M.trim, along(H - .045, .035));
+  const shade = new T.MeshBasicMaterial({ transparent: true, depthWrite: false, map: tex(4, 64, (g, w, h) => { const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, 'rgba(0,0,0,.55)'); s.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = s; g.fillRect(0, 0, w, h); }) });
+  const strip = new T.PlaneGeometry(C, .45).translate(0, -.225, 0).rotateX(-Math.PI / 2); // dark along the -z side
+  for (const y of [.016, H - .002]) { const m = instanced(edges, strip.clone(), shade.clone(), (o, c, r, i) => { const [, , dx, dz] = edges[i]; o.position.set((c + .5) * C + dx * C / 2, y, (r + .5) * C + dz * C / 2); o.rotation.y = Math.atan2(-dx, -dz) + Math.PI; }); if (y > 1) m.material.side = T.BackSide; m.castShadow = m.receiveShadow = false; }
+}
+for (const [c, r] of found('#').filter(([c, r]) => c < 21 && r > 12 && r < 17)) { const p = pos([c, r]), g = group(scene, p.x, 0, p.z); for (let i = 0; i < 26; i++) { const m = mesh(new T.IcosahedronGeometry(1, 2), M.leaf, g, Math.random() * 1.3 - .65, .25 + Math.random() * 1.05, Math.random() * .7 - .35); m.scale.setScalar(.2 + Math.random() * .2); } bake(g); }
+// tall bookshelves
+const books = ['#6e1f27', '#1f4a46', '#243a66', '#8a6a2c', '#4a2a4e', '#c9bda2', '#35251c'].map(c => std({ color: c, roughness: .55 }));
+{ const all = group(scene);
+  for (const [c, r] of found('S')) { const p = pos([c, r]), g = group(all, p.x, 0, p.z); box(g, M.dark, 0, 1.2, 0, C * .9, 2.4, .2); for (const s of [-1, 1]) box(g, M.dark, s * C * .45, 1.2, 0, .08, 2.45, C * .72); box(g, M.dark, 0, 2.45, 0, C * .96, .08, C * .76);
+    for (let y = .1; y < 2.4; y += .55) { box(g, M.wood, 0, y, 0, C * .9, .045, C * .7); if (y > 2) continue; for (const s of [-1, 1]) for (let x = -.64; x < .62;) { const w = .045 + Math.random() * .08, h = .28 + Math.random() * .18; if (Math.random() > .08) { const b = box(g, books[Math.random() * books.length | 0], x + w / 2, y + .025 + h / 2, s * (.36 + Math.random() * .04), w * .92, h, .3); if (Math.random() < .06) b.rotation.z = .18; box(g, M.gold, x + w / 2, y + .025 + h * .78, s * (.515 + Math.random() * .002), w * .7, .018, .004); } x += w; } } }
+  bake(all); }
+// window and doors
+{ const p = pos([3, 12]); box(scene, M.wall, p.x, 2.35, p.z, C, 1.3, C * .4); box(scene, M.brick, p.x, .35, p.z, C, .7, C * .4); for (const s of [-1, 1]) box(scene, M.trim, p.x + s * .74, 1.2, p.z, .1, 1, .2); box(scene, M.trim, p.x, .72, p.z, C, .08, .7); box(scene, M.trim, p.x, 1.72, p.z, C, .08, .2); }
+const doors = found('DL').map(([c, r]) => { const p = pos([c, r]), side = at(c - 1, r) === '#'; const g = group(scene, p.x, 0, p.z); g.rotation.y = side ? 0 : Math.PI / 2; const hinge = group(g, -C / 2, 0, 0), front = at(c, r) === 'L', leaf = front ? M.red : M.wood; box(hinge, leaf, C / 2, 1.2, 0, C - .08, 2.38, .09);
+  for (const s of [-1, 1]) { for (const [y, h] of [[.55, .72], [1.72, 1]]) for (const x of [C / 2 - .34, C / 2 + .34]) { box(hinge, M.dark, x, y, s * .048, .52, h, .014); box(hinge, leaf, x, y, s * .058, .4, h - .12, .014); } ball(hinge, M.brass, C - .22, 1.12, s * .11, .055); box(hinge, M.brass, C - .22, 1.12, s * .055, .09, .2, .012);
+    box(g, M.trim, 0, 2.47, s * .2, C, .12, .06); for (const x of [-1, 1]) box(g, M.trim, x * (C / 2 - .03), 1.2, s * .12, .07, 2.45, .05); }
+  box(g, c < 21 && r > 16 ? M.cosy : M.wall, 0, 2.76, 0, C, .48, .3); return { c, r, hinge, open: 0, want: 0, front }; });
+const doorAt = (c, r) => doors.find(d => d.c === c && d.r === r);
+// outside: roofs, lit windows and a moonlit sky
+const glowing = c => new T.MeshBasicMaterial({ color: c });
+for (const [z, dir] of [[pos([10, 12]).z + C / 2, 1], [pos([10, 17]).z - C / 2, -1]]) {
+  const roof = box(scene, std({ color: '#2b2530', roughness: .6, normalMap: weave }), 10.5 * C, H + .35, z + dir * .2, 22 * C, .18, 1.3); roof.rotation.x = dir * .35;
+  for (const c of dir > 0 ? [1, 6, 14, 18] : [6, 8, 12, 14]) { const x = (c + .5) * C; box(scene, glowing(dir > 0 ? '#5c6f9a' : '#ffcf8a'), x, 1.65, z + dir * .012, .8, .9, .01); for (const s of [-1, 0, 1]) box(scene, M.trim, x + s * .43, 1.65, z + dir * .04, .06, 1, .05); for (const s of [-1, 0, 1]) box(scene, M.trim, x, 1.65 + s * .49, z + dir * .05, .94, .06, .08); }
+}
+scene.background = tex(2048, 1024, (g, w, h) => { const s = g.createLinearGradient(0, 0, 0, h); s.addColorStop(0, '#03060f'); s.addColorStop(.42, '#141d38'); s.addColorStop(.5, '#2a2f45'); s.addColorStop(.55, '#07080c'); g.fillStyle = s; g.fillRect(0, 0, w, h); for (let i = 0; i < 1600; i++) { g.fillStyle = `rgba(230,235,255,${Math.random() ** 3})`; g.fillRect(Math.random() * w, Math.random() * h * .47, 1.5, 1.5); } });
+scene.background.mapping = T.EquirectangularReflectionMapping; scene.background.wrapS = T.ClampToEdgeWrapping;
+for (const x of [2, 18]) { const t = pos([x, 15]), g = group(scene, t.x, 0, t.z); tube(g, M.dark, 0, 1, 0, .16, 2); for (let i = 0; i < 60; i++) { const a = Math.random() * 6.28, b = Math.random() * 3.14, m = mesh(new T.IcosahedronGeometry(1, 2), M.leaf, g, Math.cos(a) * Math.sin(b) * .85, 2.6 + Math.cos(b) * .75, Math.sin(a) * Math.sin(b) * .85); m.scale.setScalar(.22 + Math.random() * .18); } bake(g); }
+
+// ---------- light ----------
+scene.add(new T.HemisphereLight('#aab6e0', '#3a2a20', .75));
+const moon = new T.DirectionalLight('#9fb4ff', 1.1); moon.position.set(8, 30, 6); moon.target.position.set(17, 0, 24); scene.add(moon, moon.target); moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048); Object.assign(moon.shadow.camera, { left: -28, right: 28, top: 24, bottom: -24, far: 80 }); moon.shadow.bias = -.0004; moon.shadow.normalBias = .04;
+const LAMPS = [[5, 3, '#ffc27a'], [15, 3, '#cfe0ff'], [2.5, 7, '#ffcf90'], [10, 7.5, '#ffcf90'], [17.5, 7, '#ffcf90'], [3, 10, '#ffdca6'], [10, 10, '#ffdca6'], [17, 10, '#ffc0b0'], [25.5, 3, '#c9b4ff'], [25.5, 12.5, '#b8ffd8'], [7.5, 19.5, '#ffd29a'], [13, 19.5, '#ffd29a']]
+  .map(([c, r, color]) => { const x = (c + .5) * C, z = (r + .5) * C; tube(scene, M.black, x, H - .15, z, .012, .3); mesh(new T.CylinderGeometry(.09, .24, .2, 28, 1, true), std({ color: '#e8d6ae', emissive: color, emissiveIntensity: .55, side: T.DoubleSide }), scene, x, H - .36, z); ball(scene, new T.MeshBasicMaterial({ color: new T.Color(color).multiplyScalar(3) }), x, H - .43, z, .055); return { x, z, color }; });
+// a few real shadow-casting lights that move to whichever lamps are nearest
+const spots = Array.from({ length: touch ? 2 : 4 }, () => { const s = new T.SpotLight('#fff', 26, 13, 1.38, .85, 1.5); s.castShadow = true; s.shadow.mapSize.set(touch ? 512 : 1024, touch ? 512 : 1024); s.shadow.bias = -.0005; s.shadow.normalBias = .03; s.shadow.camera.near = .2; scene.add(s, s.target); return s; });
+const glows = Array.from({ length: 6 }, () => { const l = new T.PointLight('#fff', 3.2, 8, 1.8); scene.add(l); return l; });
+function lightUp(eye) {
+  const near = [...LAMPS].sort((a, b) => dist(a, eye) - dist(b, eye));
+  spots.forEach((s, i) => { const l = near[i]; s.position.set(l.x, H - .46, l.z); s.target.position.set(l.x, 0, l.z); s.color.set(l.color); });
+  glows.forEach((g, i) => { const l = near[i]; g.position.set(l.x, H - .75, l.z); g.color.set(l.color); });
+}
+
+// ---------- furniture and things ----------
+const blocks = new Set(), block = c => blocks.add(c[0] + ',' + c[1]);
+const things = []; // everything you can click: {g, p, y, label(), use()}
+function thing(g, y, label, use, r = .5) { const t = { g, y, label, use, r }; things.push(t); return t; }
+// doors
+for (const d of doors) { const p = pos([d.c, d.r]), g = group(scene, p.x, 0, p.z); const t = thing(g, 1.2, () => d.front ? (S.great ? '' : 'The front door is locked') : d.want ? 'Close the door' : 'Open the door', () => {
+  if (d.front) return say('Locked from outside. Try the kitchen window.');
+  if (d.want && (cellOf(P) + '' === [d.c, d.r] + '' || cellOf(her.g.position) + '' === [d.c, d.r] + '')) return;
+  d.want = d.want ? 0 : 1; SFX.door(); makeNoise(P, P.sneak ? 2 : 6);
+}, .75); t.door = true; }
+// keyholes: put your eye to a closed door and see the other side
+for (const d of doors) {
+  const eye = group(d.hinge, C - .25, .92, 0);
+  for (const s of [-1, 1]) { ball(eye, M.brass, 0, 0, s * .065, .07, .11, .015); ball(eye, M.black, 0, .02, s * .082, .024, .024, .008); box(eye, M.black, 0, -.025, s * .082, .018, .06, .008); }
+}
+function peek(d) {
+  const p = pos([d.c, d.r]), across = at(d.c - 1, d.r) === '#', nx = across ? 0 : Math.sign(p.x - P.x) || 1, nz = across ? Math.sign(p.z - P.z) || 1 : 0, yaw = Math.atan2(-nx, -nz);
+  P.peek = { d, x: p.x + nx * .25, z: p.z + nz * .25, yaw, back: [P.yaw, P.pitch] }; P.yaw = yaw; P.pitch = 0; $('keyhole').removeAttribute('hidden'); say(touch ? 'Drag to look around. Tap Peek to stop.' : 'Move the mouse to look around. Press F to stop.', 3);
+}
+// the closed door you are facing and standing near, if any
+function doorAhead() {
+  let best = null, bd = 2.3; if (P.hidden) return null;
+  for (const d of doors) { if (d.want || d.open > .1) continue; const p = pos([d.c, d.r]), l = dist(p, P); if (l < bd && ((p.x - P.x) * -Math.sin(P.yaw) + (p.z - P.z) * -Math.cos(P.yaw)) / (l || 1) > .6) { best = d; bd = l; } }
+  return best;
+}
+function keyhole() { if (state !== 'play') return; if (P.peek) return unpeek(); const d = doorAhead(); if (d) peek(d); }
+function unpeek() { if (!P.peek) return; [P.yaw, P.pitch] = P.peek.back; P.peek = null; $('keyhole').setAttribute('hidden', ''); }
+// wardrobes
+const hides = PLACE.hides.map(cell => { const p = pos(cell), g = group(scene, p.x, 0, p.z); box(g, M.wood, 0, 1.1, 0, 1.1, 2.2, .9); for (const s of [-1, 1]) { box(g, M.dark, s * .27, 1.1, .46, .5, 2, .04); box(g, M.dark, s * .27, 1.1, -.46, .5, 2, .04); ball(g, M.brass, s * .07, 1.1, .5, .05); ball(g, M.brass, s * .07, 1.1, -.5, .05); } block(cell); const h = { cell, p, g }; thing(g, 1.1, () => 'Hide in the wardrobe', () => hide(h), .8); return h; });
+// tables, chairs and pictures for looks
+for (const cell of [[2, 11], [16, 11], [17, 11], [6, 2], [16, 5]]) { const p = pos(cell), g = group(scene, p.x, 0, p.z); tube(g, M.wood, 0, .78, 0, .65, .08); tube(g, M.dark, 0, .4, 0, .1, .76); tube(g, M.white, .15, .9, .1, .12, .16); ball(g, M.red, -.2, .88, -.15, .09); block(cell); }
+for (const [c, r] of [[3, .9], [8, .9], [13, .9], [18, .9], [3, 6.9], [9, 6.9], [13, 6.9], [19, 6.9], [2, 9.9], [15, 9.9], [24, .9]]) { const x = (c + .5) * C, z = (Math.floor(r) + (r % 1 > .5 ? 1 : 0)) * C + .035; box(scene, M.brass, x, 1.75, z, .92, .72, .05); box(scene, M.dark, x, 1.75, z + .01, .82, .62, .05);
+  mesh(new T.PlaneGeometry(.74, .54), std({ roughness: .5, map: tex(256, 192, (p, w, h) => { const s = p.createLinearGradient(0, 0, 0, h); s.addColorStop(0, any(['#2c3d55', '#4d3a3a', '#31473f'])); s.addColorStop(1, '#b0905f'); p.fillStyle = s; p.fillRect(0, 0, w, h); for (let k = 0; k < 900; k++) { p.fillStyle = `rgba(${any(['30,45,30', '70,55,35', '200,180,130'])},${Math.random() * .25})`; const y = h * (.55 + Math.random() * .45); p.beginPath(); p.ellipse(Math.random() * w, y, 3 + Math.random() * 14, 2 + Math.random() * 4, 0, 0, 7); p.fill(); } p.fillStyle = '#e8dcae'; p.beginPath(); p.arc(40 + Math.random() * 170, 45, 14, 0, 7); p.fill(); speck(p, w, h, 2500, .12); }) }), scene, x, 1.75, z + .037); }
+// Leo's house
+{ const b = pos(PLACE.bed), g = group(scene, b.x, 0, b.z); box(g, M.wood, 0, .25, 0, 1.1, .3, 1.5); box(g, M.blue, 0, .45, -.1, 1.04, .14, 1.2); box(g, M.white, 0, .5, .55, .7, .16, .32); box(g, M.wood, 0, .65, .76, 1.14, .9, .08); block(PLACE.bed); thing(g, .5, () => 'Rest on your bed', () => { save(); say('Ahh. Safe and sound. Your game is saved.'); }, .8);
+  const p = pos(PLACE.table), d = group(scene, p.x, 0, p.z); tube(d, M.wood, 0, .7, 0, .55, .08); tube(d, M.dark, 0, .35, 0, .09, .7); box(d, M.white, 0, .76, 0, .34, .02, .44); tube(d, M.teal, .25, .84, -.2, .08, .2); block(PLACE.table); thing(d, .76, () => 'Read Mum’s note', () => say(`“Home is safe, love. He never comes in here. ${goal()[1]}”`, 8), .6); }
+// sound jars
+const JARS = [
+  { id: 'bark', name: 'Bark', col: '#ffb347', wait: 14, at: PLACE.jarBark },
+  { id: 'lull', name: 'Lullaby', col: '#b78bff', wait: 30, at: PLACE.jarLull },
+  { id: 'thunder', name: 'Thunder', col: '#66d9ff', wait: 22, at: PLACE.jarThunder }
+];
+function jarModel(parent, color, s = 1) { const g = group(parent); const glow = new T.MeshBasicMaterial({ color: new T.Color(color).multiplyScalar(2.2) }); tube(g, M.glass, 0, .22 * s, 0, .17 * s, .44 * s); tube(g, M.brass, 0, .47 * s, 0, .12 * s, .08 * s); g.glow = ball(g, glow, 0, .2 * s, 0, .09 * s); return g; }
+for (const j of JARS) {
+  const p = pos(j.at), stand = group(scene, p.x, 0, p.z); box(stand, M.dark, 0, .45, 0, .7, .9, .7); block(j.at); j.g = jarModel(stand, j.col); j.g.position.y = .9;
+  if (j.id === 'thunder') { j.case = group(stand, 0, .9, 0); box(j.case, new T.MeshLambertMaterial({ color: '#9cf', transparent: true, opacity: .25, depthWrite: false }), 0, .32, 0, .62, .66, .62); for (const a of [-1, 1]) for (const b of [-1, 1]) box(j.case, M.brass, a * .31, .32, b * .31, .05, .66, .05); }
+  thing(stand, 1.1, () => S.jars[j.id] ? '' : j.id === 'thunder' && !S.piano ? 'The case is locked' : `Take the ${j.name} jar`, () => takeJar(j));
+}
+// hooked pole (opens the attic)
+const pole = group(scene); { const p = pos(PLACE.pole); pole.position.set(p.x + .4, 0, p.z); tube(pole, M.gold, 0, 1, 0, .045, 2); mesh(new T.TorusGeometry(.14, .04, 8, 16, 4.2), M.brass, pole, -.13, 2, 0); thing(pole, 1.2, () => S.pole ? '' : 'Take the hooked pole', () => { S.pole = 1; SFX.got(); say('A pole with a hook. There is a loop in the ceiling of the hallway.'); save(); }); }
+// ladder + hatch
+const ladder = group(scene); { const p = pos(PORTALS.ladder.a); ladder.position.set(p.x, 0, p.z); ladder.rungs = group(ladder); for (const s of [-1, 1]) box(ladder.rungs, M.wood, s * .35, 1.5, -.45, .08, 3, .08); for (let y = .2; y < 3; y += .35) box(ladder.rungs, M.wood, 0, y, -.45, .7, .06, .08); const trap = box(ladder, M.dark, 0, H - .04, 0, 1.1, .06, 1.1); mesh(new T.TorusGeometry(.12, .025, 8, 16), M.brass, ladder, 0, H - .25, 0);
+  thing(ladder, 2.2, () => S.ladder ? 'Climb to the attic' : S.pole ? 'Pull the ladder down' : 'A loop in the ceiling, too high', () => { if (S.ladder) travel('ladder', 'b'); else if (S.pole) { S.ladder = 1; SFX.door(); makeNoise(P, 9); save(); } else say('I need something long with a hook.'); }, .8); }
+const hatch = group(scene); { const p = pos(PORTALS.hatch.a); hatch.position.set(p.x, 0, p.z); box(hatch, M.dark, 0, .03, 0, 1.2, .06, 1.2); mesh(new T.TorusGeometry(.12, .025, 8, 16).rotateX(1.57), M.brass, hatch, 0, .1, .3);
+  thing(hatch, .1, () => S.hatch ? 'Climb down to the cellar' : S.key ? 'Unlock the cellar hatch' : 'The cellar is locked', () => { if (S.hatch) travel('hatch', 'b'); else if (S.key) { S.hatch = 1; SFX.door(); makeNoise(P, 6); save(); } else say('His key is on a ribbon round his middle. Maybe if he fell asleep…'); }, .7); }
+for (const k in PORTALS) { const p = pos(PORTALS[k].b), g = group(scene, p.x, 0, p.z); box(g, M.dark, 0, .03, 0, 1.1, .06, 1.1); for (const s of [-1, 1]) box(g, M.wood, s * .35, .6, -.45, .08, 1.2, .08); for (let y = .2; y < 1.2; y += .3) box(g, M.wood, 0, y, -.45, .7, .06, .08); thing(g, .5, () => k === 'ladder' ? 'Climb down' : 'Climb up', () => travel(k, 'a'), .7); }
+// piano: play the four keys in the order on the attic note
+const TUNE = [2, 0, 3, 1], KEYCOL = ['Red', 'Yellow', 'Green', 'Blue'], keyMat = [col('#e0455f'), col('#ffd23f'), col('#4fb46a'), col('#4a86e0')];
+let played = [];
+{ const p = pos(PLACE.piano), g = group(scene, p.x, 0, p.z); box(g, M.black, 0, .75, -.3, 1.5, 1.5, .5); box(g, M.black, 0, .78, .1, 1.5, .14, .42); block(PLACE.piano);
+  keyMat.forEach((m, i) => { const k = group(g, -.54 + i * .36, .9, .14); box(k, m, 0, 0, 0, .3, .08, .34); thing(k, 0, () => `Play the ${KEYCOL[i]} key`, () => playKey(i, k), .2); }); }
+{ const p = pos(PLACE.note), g = group(scene, p.x, 0, p.z + .76); g.rotation.y = Math.PI; box(g, M.white, 0, 1.4, 0, .5, .62, .03); TUNE.forEach((n, i) => ball(g, keyMat[n], 0, 1.62 - i * .145, .025, .06, .06, .02)); thing(g, 1.4, () => 'Read the note', () => { S.note = 1; say(`“Thunder sleeps in the piano room. Wake it: ${TUNE.map(n => KEYCOL[n]).join(', ')}.”`, 7); save(); }); }
+// the great jar
+const great = group(scene); { const p = pos(PLACE.great); great.position.set(p.x, 0, p.z); tube(great, M.dark, 0, .15, 0, .8, .3); great.body = group(great, 0, .3, 0); const j = jarModel(great.body, '#fff2b0', 3.4); great.motes = []; for (let i = 0; i < 30; i++) great.motes.push(ball(great.body, new T.MeshBasicMaterial({ color: any(['#ffb347', '#b78bff', '#66d9ff', '#ff7aa8', '#9dff8a']) }), 0, .8, 0, .035)); block(PLACE.great); thing(great, 1.2, () => S.great ? '' : 'Open the Great Jar!', openGreat, .8); }
+// toys to throw
+const toys = PLACE.toys.map((cell, i) => { const g = group(scene), kind = i % 3;
+  if (kind === 0) { ball(g, M.gold, 0, .12, 0, .16, .12, .2); ball(g, M.gold, 0, .28, .1, .1); box(g, M.red, 0, .27, .21, .08, .04, .08); }
+  else if (kind === 1) { tube(g, col('#b9c2cc'), 0, .14, 0, .12, .28); tube(g, M.red, 0, .14, 0, .123, .14); }
+  else { ball(g, M.blue, 0, .16, 0, .16); mesh(new T.TorusGeometry(.162, .025, 8, 20), M.white, g, 0, .16, 0); }
+  const t = { g, name: ['rubber duck', 'tin can', 'bouncy ball'][kind], home: pos(cell), v: null };
+  t.thing = thing(g, .15, () => S.held === t ? '' : `Pick up the ${t.name}`, () => { if (S.held) return say('My hands are full. E puts it down.'); S.held = t; t.v = null; SFX.step(.2); }, .35); return t; });
+
+// ---------- Mr. Vesper ----------
+const her = { g: group(scene), mode: 'patrol', t: 0, path: [], goal: null, seen: 0, speed: 0, yaw: 0, stuck: 0 };
+{ const g = her.g;
+  // very tall and thin: black tailcoat, top hat, pale face, glowing eyes, long fingers
+  const coat = std({ color: '#14121a', roughness: .85 }), pale = std({ color: '#b9bfae', roughness: .7 }), red = std({ color: '#6e1620', roughness: .7 }), glow = new T.MeshBasicMaterial({ color: '#ffd23a' });
+  for (const s of [-1, 1]) { tube(g, coat, s * .12, .6, 0, .06, 1.15); ball(g, M.black, s * .13, .05, .12, .08, .05, .2); }
+  mesh(new T.CylinderGeometry(.2, .36, 1.15, 20, 1, true), std({ color: '#14121a', roughness: .85, side: T.DoubleSide }), g, 0, 1.25, 0);
+  ball(g, coat, 0, 1.82, 0, .28, .22, .18); ball(g, red, 0, 1.68, .17, .07, .2, .06);
+  for (let i = 0; i < 4; i++) ball(g, M.brass, 0, .95 + i * .15, .32 - i * .03, .025);
+  her.head = group(g, 0, 2.3, .04); const h = her.head;
+  tube(g, pale, 0, 2.07, .02, .045, .22);
+  ball(h, pale, 0, 0, 0, .15, .23, .16); const nose = mesh(new T.ConeGeometry(.03, .2, 12), pale, h, 0, -.02, .21); nose.rotation.x = 1.75;
+  for (const s of [-1, 1]) {
+    ball(h, M.black, s * .062, .05, .135, .048, .038, .02); ball(h, glow, s * .062, .048, .155, .017);
+    ball(h, M.black, s * .066, .1, .145, .065, .012, .02).rotation.z = s * .45;
+    ball(h, pale, s * .16, 0, 0, .02, .08, .035);
+  }
+  for (let i = -3; i <= 3; i++) box(h, M.white, i * .022, -.11 + i * i * .004, .148 - i * i * .002, .014, .03, .008); // thin grin
+  tube(h, coat, 0, .2, 0, .24, .03); tube(h, coat, 0, .42, 0, .14, .42); tube(h, red, 0, .26, 0, .145, .07);
+  const bell = new T.LatheGeometry([[.018, 0], [.028, .14], [.055, .26], [.11, .34], [.17, .38]].map(([x, y]) => new T.Vector2(x, y)), 36);
+  const horn = mesh(bell, std({ color: '#c9a24e', metalness: 1, roughness: .22, side: T.DoubleSide }), h, .15, -.02, .01); horn.rotation.z = -Math.PI / 2;
+  her.arms = [-1, 1].map(s => { const a = group(g, s * .27, 1.9, 0); ball(a, coat, 0, 0, 0, .08, .08, .08);
+    mesh(new T.CylinderGeometry(.05, .035, 1.05, 14), coat, a, s * .06, -.52, 0).rotation.z = s * .11;
+    ball(a, pale, s * .12, -1.08, 0, .035, .06, .04); for (let f = 0; f < 4; f++) mesh(new T.CapsuleGeometry(.008, .17, 4, 8), pale, a, s * .12, -1.21, -.036 + f * .024).rotation.z = s * .1; return a; });
+  her.key = group(g, .26, 1.1, .32); mesh(new T.TorusGeometry(.07, .022, 8, 14), M.gold, her.key, 0, .08, 0); box(her.key, M.gold, 0, -.07, 0, .035, .18, .035); box(her.key, M.gold, .045, -.13, 0, .07, .035, .035); box(her.key, M.red, 0, .19, 0, .03, .1, .03);
+  thing(g, 1.1, () => her.mode === 'sleep' && !S.key ? 'Take the cellar key' : '', () => { if (her.mode !== 'sleep' || S.key) return; S.key = 1; SFX.got(); say('Got the key! The hatch is in the kitchen floor.'); save(); }, .7); }
+// traps he sets after catching you
+const traps = [];
+function addTrap(cell) { if (at(...cell) === 'g' || traps.some(t => t.cell[0] === cell[0] && t.cell[1] === cell[1])) return; const p = pos(cell), g = group(scene, p.x, 0, p.z); for (let i = 0; i < 12; i++) ball(g, new T.MeshLambertMaterial({ color: '#cfefff', transparent: true, opacity: .75 }), (i % 4) * .28 - .42, .03, (i / 4 | 0) * .3 - .3, .12, .05, .12); traps.push({ cell, p, g }); }
+
+// ---------- paths and sight ----------
+const solid = (c, r, who) => { const v = at(c, r); if (v === '#' || v === 'S') return true; if (blocks.has(c + ',' + r)) return true; if (v === 'W') return who !== 'sneak'; if (v === 'L') return !S.great; return false; };
+function neighbours(c, r) { const a = [[c + 1, r], [c - 1, r], [c, r + 1], [c, r - 1]].filter(([x, y]) => !solid(x, y, 'her') && !yard(x, y)); for (const k in PORTALS) { const P_ = PORTALS[k]; if (!S[P_.open]) continue; if (c === P_.a[0] && r === P_.a[1]) a.push(P_.b); if (c === P_.b[0] && r === P_.b[1]) a.push(P_.a); } return a; }
+function findPath(from, to) {
+  const key = (c, r) => r * W + c, start = key(...from), prev = new Map([[start, null]]), q = [from]; let best = from, bd = 1e9;
+  for (let i = 0; i < q.length; i++) { const [c, r] = q[i], d = Math.abs(c - to[0]) + Math.abs(r - to[1]); if (d < bd) { bd = d; best = q[i]; } if (!d) break; for (const n of neighbours(c, r)) if (!prev.has(key(...n))) { prev.set(key(...n), q[i]); q.push(n); } }
+  const path = []; for (let n = best; n && key(...n) !== start; n = prev.get(key(...n))) path.unshift(n); return path;
+}
+function clear(a, b) { const d = dist(a, b), n = Math.ceil(d / .3); for (let i = 1; i < n; i++) { const c = Math.floor((a.x + (b.x - a.x) * i / n) / C), r = Math.floor((a.z + (b.z - a.z) * i / n) / C), v = at(c, r); if (v === '#' || v === 'S') return false; const dr = (v === 'D' || v === 'L') && doorAt(c, r); if (dr && dr.open < .5) return false; } return true; }
+
+// ---------- noise ----------
+const rings = [];
+function ring(p, rad, color) { const m = new T.Mesh(new T.RingGeometry(.93, 1, 48).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color, transparent: true, depthWrite: false, side: T.DoubleSide })); m.position.set(p.x, .05, p.z); scene.add(m); rings.push({ m, rad, t: 0 }); }
+const EAR = [.75, 1, 1.3];
+function makeNoise(p, rad, color = '#fff') {
+  rad *= EAR[S.diff] * 1.25; ring(p, rad, color);
+  if (home(...cellOf(p)) || her.mode === 'sleep' || her.mode === 'stun' || S.great || yard(...cellOf(her.g.position))) return;
+  const d = dist(p, her.g.position) * (clear(p, her.g.position) ? 1 : 1.25);
+  if (d > rad || (her.mode === 'chase' && her.seen > 0)) return;
+  if (her.mode !== 'curious') SFX.huh();
+  her.mode = 'curious'; her.goal = cellOf(p); her.path = findPath(cellOf(her.g.position), her.goal); her.t = 0;
+}
+
+// ---------- you ----------
+const P = { x: 0, z: 0, yaw: 0, pitch: 0, sneak: false, step: 0, hidden: null, y: 1.45, safe: 0, last: '' };
+const keys = new Set(); let stick = [0, 0], state = 'menu', S, cool = { bark: 0, lull: 0, thunder: 0 }, sayT = 0, shhT = 0, flashT = 0, charge = null;
+const fresh = diff => ({ diff, jars: {}, pole: 0, ladder: 0, hatch: 0, key: 0, piano: 0, note: 0, great: 0, held: null, caught: 0, time: 0 });
+let diff = load('hush_diff') ?? 1; S = fresh(diff);
+function save() { const o = { ...S, held: null, traps: traps.map(t => t.cell) }; keep('hush_save', o); }
+function say(text, secs = 4) { $('say').textContent = text; $('say').classList.add('on'); sayT = secs; }
+function solidFor(x, z) { const rad = .28; for (const dx of [-rad, rad]) for (const dz of [-rad, rad]) { const c = Math.floor((x + dx) / C), r = Math.floor((z + dz) / C); if (solid(c, r, P.sneak ? 'sneak' : 'walk')) return true; const d = at(c, r) === 'D' && doorAt(c, r); if (d && d.open < .7) return true; } return false; }
+function travel(k, end) { const p = pos(PORTALS[k][end]); P.x = p.x; P.z = p.z + .2; flashT = .5; SFX.creak(); P.safe = 1.5; }
+function hide(h) { P.hidden = { h, back: { x: P.x, z: P.z }, watched: her.mode === 'chase' && dist(her.g.position, P) < 5 && clear(her.g.position, P) }; P.x = h.p.x; P.z = h.p.z; SFX.door(); say('Shhh. Hold click to climb out.'); }
+function unhide() { P.x = P.hidden.back.x; P.z = P.hidden.back.z; P.hidden = null; SFX.door(); makeNoise(P, 3); }
+function takeJar(j) {
+  if (S.jars[j.id]) return; if (j.id === 'thunder' && !S.piano) return say('The glass case is locked. It hums when the piano is near.');
+  S.jars[j.id] = 1; SFX[j.id](); ring(P, 4, j.col); hudJars(); save();
+  say({ bark: 'A dog’s bark! Press 1 to send it ahead of you, and he will chase it.', lull: 'The lullaby! Press 2 near him and he will fall asleep.', thunder: 'Thunder! Press 3 near him and he must cover his ears.' }[j.id], 6);
+}
+function useJar(i) {
+  const j = JARS[i]; if (state !== 'play' || !S.jars[j.id] || cool[j.id] > 0 || P.hidden || P.peek) return; cool[j.id] = j.wait; SFX[j.id]();
+  if (j.id === 'bark') { let p = { x: P.x, z: P.z }; for (let d = .5; d < 9; d += .5) { const q = { x: P.x - Math.sin(P.yaw) * d, z: P.z - Math.cos(P.yaw) * d }; if (solid(...cellOf(q), 'her')) break; p = q; } makeNoise(p, 40, j.col); return; }
+  ring(P, 9, j.col); const near = dist(P, her.g.position) < 9;
+  if (j.id === 'thunder') { flashT = .8; if (near) { her.mode = 'stun'; her.t = 7; say('Mr. Vesper: “MY POOR EARS!”'); } else say('Too far away for him to mind.'); }
+  else if (near) { her.mode = 'sleep'; her.t = 14; say('Mr. Vesper yawns… and dozes off.'); } else say('Too far away. He needs to hear it up close.');
+}
+function playKey(i, k) {
+  SFX.key(i); k.position.y = .86; setTimeout(() => k.position.y = .9, 150); makeNoise(P, 7, '#ffd23f');
+  if (S.piano) return; played.push(i); if (played.length > 4) played.shift();
+  if (played.length === 4 && played.every((v, n) => v === TUNE[n])) { S.piano = 1; SFX.got(); say('CLICK! The glass case in the corner swings open.'); save(); }
+}
+function openGreat() {
+  if (S.great) return; if (!['bark', 'lull', 'thunder'].every(k => S.jars[k])) return say('The lid will not budge. It needs all three of the other sounds first.');
+  S.great = 1; flashT = 1.4; SFX.thunder(); SFX.bark(); SFX.lull(); her.mode = 'stun'; her.t = 25; save();
+  say('Every sound on the lane bursts out! Climb up and get out the front door!', 7);
+}
+// E: a quick press drops, holding then letting go throws
+function dropStart() { if (state === 'play' && S.held && !P.peek && charge === null) charge = 0; }
+function dropEnd() {
+  if (charge === null) return; const t = S.held, hard = charge > .25, power = clamp(charge * 9, 4, 11); charge = null; if (!t || state !== 'play' || P.hidden) return; S.held = null;
+  const f = { x: -Math.sin(P.yaw) * Math.cos(P.pitch), y: Math.sin(P.pitch), z: -Math.cos(P.yaw) * Math.cos(P.pitch) };
+  t.g.position.set(P.x, P.y - .25, P.z); t.v = hard ? new T.Vector3(f.x * power, f.y * power + 2, f.z * power) : new T.Vector3(f.x * 1.2, 0, f.z * 1.2); t.soft = !hard;
+}
+function flyToys(dt) {
+  for (const t of toys) {
+    if (S.held === t) { t.g.position.set(.28, -.34, -.62).applyMatrix4(camera.matrixWorld); t.g.quaternion.copy(camera.quaternion); continue; }
+    if (!t.v) continue; const p = t.g.position; t.v.y -= 14 * dt;
+    const nx = p.x + t.v.x * dt, nz = p.z + t.v.z * dt, wall = (x, z) => { const [c, r] = cellOf({ x, z }), v = at(c, r), d = (v === 'D' || v === 'L') && doorAt(c, r); return v === '#' || v === 'S' || (d && d.open < .5); };
+    if (wall(nx, p.z)) t.v.x *= -.4; else p.x = nx; if (wall(p.x, nz)) t.v.z *= -.4; else p.z = nz;
+    p.y += t.v.y * dt;
+    if (p.y <= 0) { p.y = 0; t.g.rotation.set(0, Math.random() * 6, 0); const q = { x: p.x, z: p.z }; if (t.soft) makeNoise(q, 1.2); else { SFX.clatter(); makeNoise(q, 13, '#ffd23f'); } t.v = null; }
+  }
+}
+
+// ---------- update ----------
+const SPEED = [[2.2, 2.9, 3.4], [2.7, 3.4, 4.1], [3.2, 3.9, 4.6]]; // patrol, curious, chase (you run at 5)
+function moveYou(dt) {
+  let fx = stick[0], fz = stick[1];
+  if (keys.has('KeyW') || keys.has('ArrowUp')) fz -= 1; if (keys.has('KeyS') || keys.has('ArrowDown')) fz += 1;
+  if (keys.has('KeyA') || keys.has('ArrowLeft')) fx -= 1; if (keys.has('KeyD') || keys.has('ArrowRight')) fx += 1;
+  const len = Math.hypot(fx, fz); P.y += ((P.sneak || at(...cellOf(P)) === 'W' ? .8 : 1.45) - P.y) * Math.min(1, dt * 10);
+  if (P.peek && (len >= .12 || P.peek.d.open > .1)) unpeek();
+  if (P.peek || P.hidden || len < .12) return;
+  const run = !P.sneak && (keys.has('ShiftLeft') || keys.has('ShiftRight') || (touch && len > .96)), v = (P.sneak ? 1.5 : run ? 5 : 2.9) * dt / Math.max(1, len);
+  const s = Math.sin(P.yaw), c = Math.cos(P.yaw), dx = (fx * c + fz * s) * v, dz = (fz * c - fx * s) * v;
+  if (!solidFor(P.x + dx, P.z)) P.x += dx; if (!solidFor(P.x, P.z + dz)) P.z += dz;
+  P.step -= Math.hypot(dx, dz); const cell = cellOf(P), here = at(...cell), id = cell + '';
+  if (here === 'x' && id !== P.last && !P.sneak) { SFX.creak(); makeNoise(P, run ? 14 : 9, '#ff8a5a'); }
+  if (id !== P.last) { const t = traps.find(t => t.cell + '' === id); if (t) { SFX.clatter(); makeNoise(P, 14, '#ff8a5a'); say('POP POP! He put bubble wrap down!'); } }
+  P.last = id;
+  if (P.step <= 0) { P.step = run ? 1.5 : 1.2; if (!P.sneak && here !== ',') { SFX.step(run ? .4 : .18); makeNoise(P, run ? 8 : here === 'g' ? 1 : 3, '#cfd8ff'); } }
+}
+// doors swing open for whoever walked through them
+function doorsUpdate(dt) { for (const d of doors) { const p = pos([d.c, d.r]); if (!d.front && dist(p, her.g.position) < 1.8) d.want = 1; if (d.front) d.want = S.great && dist(p, P) < 2.5 ? 1 : d.want; d.open += clamp(d.want - d.open, -dt * 3, dt * 3); d.hinge.rotation.y = -d.open * 1.55; } }
+function herUpdate(dt) {
+  const g = her.g, hp = g.position, lv = SPEED[S.diff]; her.t -= dt; P.safe -= dt;
+  const asleep = her.mode === 'sleep', stunned = her.mode === 'stun';
+  g.rotation.z = asleep ? .12 : stunned ? Math.sin(performance.now() / 60) * .05 : 0;
+  her.head.rotation.x = asleep ? .5 : 0; her.arms.forEach((a, i) => a.rotation.z = stunned ? (i ? -1 : 1) * -2.4 : 0);
+  her.key.visible = !S.key;
+  if (asleep || stunned) { if (her.t <= 0) { her.mode = 'search'; her.t = 4; SFX.huh(); } return; }
+  // he is short-sighted: only close up and in front, less when you sneak
+  const d = dist(hp, P), ang = Math.atan2(P.x - hp.x, P.z - hp.z), off = Math.abs(Math.atan2(Math.sin(ang - her.yaw), Math.cos(ang - her.yaw)));
+  const sees = !P.hidden && !S.great && P.safe <= 0 && !yard(...cellOf(P)) && !home(...cellOf(P)) && ((d < (P.sneak ? 3.2 : [4.5, 5.5, 7][S.diff]) && off < 1.35) || d < 1) && clear(hp, P);
+  her.seen = sees ? her.seen + dt : 0;
+  if (her.seen > [.7, .45, .25][S.diff] && her.mode !== 'chase') { her.mode = 'chase'; SFX.shh(); say('Mr. Vesper: “WHO is making NOISE?”', 2.5); }
+  if (her.mode === 'chase') {
+    if (sees) { her.goal = cellOf(P); her.t = 4.5; }
+    if (P.hidden && P.hidden.watched && d < 1.9) return caught();
+    if (!her.path.length || her.path.at(-1) + '' !== her.goal + '') her.path = findPath(cellOf(hp), her.goal);
+    if (her.t <= 0 && !her.path.length) { her.mode = 'search'; her.t = 3; }
+  }
+  if (!P.hidden && !S.great && P.safe <= 0 && d < .85 && !yard(...cellOf(P)) && clear(hp, P)) return caught();
+  // hide right beside him while he is hunting and he hears you breathing: move him on or you are found
+  const near = P.hidden && (her.mode === 'search' || her.mode === 'curious') && dist(hp, P.hidden.back) < 2 && clear(hp, P.hidden.back);
+  if (near && !her.sniff) say('Mr. Vesper: “I can HEAR you breathing…”', 2);
+  her.sniff = near ? (her.sniff || 0) + dt : 0;
+  if (her.sniff > 2.2) { her.sniff = 0; return caught(); }
+  if (her.mode === 'search') { her.yaw += dt * 1.6; if (her.t <= 0) { her.mode = 'patrol'; if (her.again) { her.again = false; const spot = PLACE.patrol.filter(c => { const q = dist(hp, pos(c)); return q > 1 && dist(P, pos(c)) < 9; }); if (spot.length) { her.mode = 'curious'; her.goal = any(spot); her.path = findPath(cellOf(hp), her.goal); } } } }
+  if (her.mode === 'patrol' && !her.path.length) { const far = PLACE.patrol.filter(c => dist(hp, pos(c)) > 7); her.goal = any(far.length ? far : PLACE.patrol); her.path = findPath(cellOf(hp), her.goal); }
+  if (her.mode === 'curious' && !her.path.length) { her.mode = 'search'; her.t = 1.6; her.again = true; }
+  let speed = her.mode === 'chase' ? lv[2] : her.mode === 'curious' ? lv[1] : her.mode === 'patrol' ? lv[0] : 0, left = speed * dt;
+  let target = her.path.length ? pos(her.path[0]) : null;
+  if (her.mode === 'chase' && sees && d < 3) { her.path = []; target = { x: P.x, z: P.z }; }
+  if (target && left) {
+    // ladder or hatch: the next square is far away, so he climbs straight to it
+    if (dist(hp, target) > C * 3 && her.path.length) { hp.x = target.x; hp.z = target.z; her.path.shift(); return; }
+    const t = dist(hp, target); if (t > .02) { her.yaw = Math.atan2(target.x - hp.x, target.z - hp.z); const k = Math.min(1, left / t); hp.x += (target.x - hp.x) * k; hp.z += (target.z - hp.z) * k; }
+    if (dist(hp, target) < .05) her.path.shift();
+    her.stuck += speed * dt; if (her.stuck > 1.3) { her.stuck = 0; const q = dist(hp, P); SFX.step(clamp(1.2 - q / 12, 0, .7)); }
+  }
+  // waddle, so you can see him stomping about
+  const moving = target && left ? 1 : 0; her.walk = (her.walk || 0) + dt * speed * 3.6; g.position.y = moving * Math.abs(Math.sin(her.walk)) * .09; if (moving) g.rotation.z = Math.sin(her.walk) * .05;
+  g.rotation.y += Math.atan2(Math.sin(her.yaw - g.rotation.y), Math.cos(her.yaw - g.rotation.y)) * Math.min(1, dt * 8);
+}
+function herHome() { const p = pos(PLACE.her); her.g.position.set(p.x, 0, p.z); her.mode = 'patrol'; her.path = []; her.seen = 0; }
+function caught() {
+  unpeek(); S.caught++; addTrap(cellOf(P)); shhT = 1.8; state = 'caught'; SFX.shh(); her.g.rotation.y = Math.atan2(P.x - her.g.position.x, P.z - her.g.position.z);
+  P.yaw = Math.atan2(P.x - her.g.position.x, P.z - her.g.position.z); P.pitch = .4; $('shh').hidden = false;
+}
+function afterCaught() {
+  $('shh').hidden = true; state = 'play'; P.hidden = null; const p = pos(PLACE.home); P.x = p.x; P.z = p.z; P.yaw = 0; P.pitch = 0; P.safe = 2; flashT = .6; herHome(); save();
+  say('“And keep it DOWN!” You scampered all the way home. You still have everything you found.', 5);
+}
+
+// ---------- goals and hints ----------
+function goal() {
+  if (S.great) return ['Get out through the front door', 'Climb up from the cellar. The red front door is unlocked now.'];
+  if (!S.jars.bark && home(...cellOf(P))) return ['Head out of your house', 'Hold click on your front door to open it, then cross the garden to number 7.'];
+  if (!S.jars.bark && yard(...cellOf(P))) return ['Get inside number 7', 'The kitchen window on the left is open. Sneak (C) and crawl through.'];
+  if (!S.jars.bark) return ['Find a sound jar', 'Something orange is glowing in the library, past the tall shelves at the back.'];
+  if (!S.pole) return ['Find a way up to the attic', 'There is a hooked pole in the parlour, the room at the front on the right.'];
+  if (!S.ladder) return ['Pull down the attic ladder', 'At the far left end of the hallway, look up and hold click on the loop.'];
+  if (!S.jars.lull) return ['Search the attic', 'The purple jar is up the ladder, behind the boxes.'];
+  if (!S.piano) return ['Play the piano tune', S.note ? 'Music room, at the back on the left. Green, Red, Blue, Yellow.' : 'There is a note on the attic wall.'];
+  if (!S.jars.thunder) return ['Take the thunder jar', 'The case in the music room is open.'];
+  if (!S.key) return ['Take the key from his belt', 'Play the lullaby (2) near him, then hold click on him while he sleeps.'];
+  return ['Open the Great Jar in the cellar', 'The hatch is in the kitchen floor.'];
+}
+function hudJars() { $('jars').replaceChildren(...JARS.map((j, i) => { const b = document.createElement('button'); b.textContent = `${i + 1} ${j.name}`; b.disabled = !S.jars[j.id]; b.style.borderColor = j.col; b.append(document.createElement('i')); b.onclick = () => useJar(i); return b; })); }
+const ray = new T.Raycaster(), v3 = new T.Vector3();
+function aim(dx = 0, dy = 0) {
+  if (P.peek) return { label: () => 'Stop peeking', use: unpeek };
+  if (P.hidden) return { label: () => 'Climb out', use: unhide };
+  ray.setFromCamera({ x: dx, y: dy }, camera); let best = null, bs = 1e9;
+  for (const t of things) {
+    if (!t.g.visible || !t.label()) continue; t.g.getWorldPosition(v3); v3.y += t.y; const d = v3.distanceTo(camera.position); if (d > 2.9) continue;
+    const miss = ray.ray.distanceToPoint(v3); if (miss > t.r || v3.clone().sub(camera.position).dot(ray.ray.direction) < 0) continue;
+    if (!t.door && !clear(P, { x: v3.x - (v3.x - P.x) * .35, z: v3.z - (v3.z - P.z) * .35 })) continue;
+    const score = miss / t.r + d * .2; if (score < bs) { bs = score; best = t; }
+  }
+  return best;
+}
+// you have to HOLD to use something; letting go or looking away starts again
+const HOLD = .6; let holding = null;
+function holdStart(dx = 0, dy = 0) { if (state !== 'play') return; const t = aim(dx, dy); if (t) holding = { dx, dy, time: 0, label: t.label() }; }
+function holdEnd() { holding = null; $('ring').hidden = true; }
+function holdUpdate(dt) {
+  if (!holding) return; const t = aim(holding.dx, holding.dy);
+  if (!t || t.label() !== holding.label) return holdEnd();
+  holding.time += dt; $('ring').hidden = false; $('ring').style.setProperty('--p', Math.min(1, holding.time / HOLD) * 360 + 'deg');
+  if (holding.time >= HOLD) { holdEnd(); t.use(); }
+}
+let hudT = '';
+function hud(dt) {
+  const t = aim(), eye = !P.peek && doorAhead(); let label = t ? t.label() : ''; if (eye && !touch) label += label ? '  ·  F: keyhole' : 'F: look through the keyhole'; $('peekb').hidden = !P.peek && !eye; $('peekb').textContent = P.peek ? 'Stop peeking' : 'Peek'; $('dot').classList.toggle('on', !!t); $('prompt').textContent = t ? 'Hold: ' + label : label;
+  const g = goal()[0]; if (g !== hudT) { hudT = g; $('goal').textContent = g; }
+  $('held').hidden = !S.held; if (S.held) $('held').textContent = charge > .25 ? `Let go to throw the ${S.held.name}!` : touch ? `Holding: ${S.held.name}` : `Holding: ${S.held.name} (E drop, hold E to throw)`;
+  const m = P.peek ? [her.mode === 'chase' ? 'HE HEARS YOU!' : 'Peeking', her.mode === 'chase' ? 'bad' : ''] : P.hidden ? ['Hidden', 'good'] : home(...cellOf(P)) ? ['Safe at home', 'good'] : { chase: ['HE HEARS YOU!', 'bad'], curious: ['He’s coming to listen…', 'warn'], search: ['Listening…', 'warn'], sleep: ['Fast asleep', 'good'], stun: ['Covering his ears', 'good'], patrol: ['All quiet', ''] }[her.mode];
+  $('mode').textContent = m[0]; $('mode').className = m[1];
+  JARS.forEach((j, i) => { cool[j.id] = Math.max(0, cool[j.id] - dt); const b = $('jars').children[i]; b.lastChild.style.width = S.jars[j.id] ? (1 - cool[j.id] / j.wait) * 100 + '%' : '0'; });
+}
+
+// ---------- screens ----------
+const PANELS = ['menu', 'story', 'how', 'pause', 'end'];
+function show(id) { for (const p of PANELS) $(p).hidden = p !== id; $('hud').hidden = !!id; if (id) { $('say').classList.remove('on'); $('shh').hidden = true; if (document.pointerLockElement) document.exitPointerLock(); } }
+const lock = () => { if (!touch) { try { $('c').requestPointerLock()?.catch?.(() => { }); } catch { } } };
+function setup(data) {
+  S = fresh(data?.diff ?? diff); if (data) Object.assign(S, data, { held: null });
+  for (const t of traps.splice(0)) scene.remove(t.g); for (const c of data?.traps ?? []) addTrap(c); delete S.traps;
+  for (const t of toys) { t.v = null; t.g.position.set(t.home.x, 0, t.home.z); t.g.rotation.set(0, 0, 0); }
+  for (const d of doors) { d.open = 0; d.want = d.front ? 0 : 0; }
+  unpeek(); holdEnd(); played = []; charge = null; cool = { bark: 0, lull: 0, thunder: 0 }; const p = pos(S.great ? PORTALS.hatch.b : PLACE.start); Object.assign(P, { x: p.x, z: p.z, yaw: 0, pitch: 0, sneak: false, hidden: null, safe: 2, last: '' }); $('sneak').classList.remove('on'); herHome(); hudJars(); hudT = '';
+}
+function begin() { show(null); state = 'play'; lock(); say('This is your house. You are always safe here. Hold click on the door to head out.', 6); }
+const STORY = [
+  ['Pennywhistle Lane', `${HERO} is ten, and Jayden’s cousin. ${HERO} came to stay for the summer, on the noisiest street in town.`],
+  ['Then it went quiet', 'No ice-cream tune. No barking. No birds. Even Jayden’s squeaky bike made no sound at all.'],
+  ['Number 7', 'Through the window: Mr. Vesper, taller than the door, thin as a rake, in a long black coat and top hat, holding a brass ear trumpet, screwing the lid onto a glowing jar.'],
+  ['Tonight', `Get in. Win the sounds back. And whatever you do, ${HERO}… don’t… make… a noise.`]
+];
+let page = 0;
+function story(i) { page = i; if (i >= STORY.length) return begin(); $('stitle').textContent = STORY[i][0]; $('stext').textContent = STORY[i][1]; show('story'); }
+function menu() { state = 'menu'; show('menu'); $('cont').hidden = !load('hush_save'); $('diff').textContent = 'His ears: ' + ['Gentle', 'Normal', 'Super sharp'][diff]; }
+function pause() { if (state !== 'play') return; state = 'pause'; charge = null; holdEnd(); keys.clear(); show('pause'); $('snd').textContent = muted ? 'Sound: off' : 'Sound: on'; }
+function resume() { state = 'play'; show(null); lock(); }
+function win() {
+  state = 'end'; keep('hush_save', null); SFX.got();
+  $('etext').textContent = `The ice-cream van sings, dogs bark and Jayden’s bike squeaks again. At the window, Mr. Vesper hears ${HERO} laugh and, very slowly, smiles. “Nobody ever made a noise FOR me before,” he says. Maybe he only wanted somebody to talk to.`;
+  const m = Math.floor(S.time / 60), s = Math.floor(S.time % 60); $('estat').textContent = `Time ${m}:${String(s).padStart(2, '0')}. Caught ${S.caught} ${S.caught === 1 ? 'time' : 'times'}.`; show('end');
+}
+$('play').onclick = () => { initAudio(); setup(); story(0); };
+$('cont').onclick = () => { initAudio(); setup(load('hush_save')); begin(); };
+$('diff').onclick = () => { diff = (diff + 1) % 3; keep('hush_diff', diff); menu(); };
+$('howb').onclick = () => show('how'); $('hback').onclick = menu;
+$('snext').onclick = () => story(page + 1); $('sskip').onclick = begin;
+$('resume').onclick = resume; $('quit').onclick = () => { save(); menu(); }; $('snd').onclick = () => { muted = !muted; if (out) out.gain.value = muted ? 0 : .6; $('snd').textContent = muted ? 'Sound: off' : 'Sound: on'; };
+$('again').onclick = () => { setup(); begin(); }; $('emenu').onclick = menu;
+$('pauseb').onclick = pause; $('hintb').onclick = () => say(goal()[1], 7);
+$('useb').addEventListener('pointerdown', () => holdStart()); for (const e of ['pointerup', 'pointercancel', 'pointerleave']) $('useb').addEventListener(e, holdEnd); $('peekb').onclick = keyhole; $('sneak').onclick = () => { P.sneak = !P.sneak; $('sneak').classList.toggle('on', P.sneak); };
+$('dropb').addEventListener('pointerdown', dropStart); for (const e of ['pointerup', 'pointercancel', 'pointerleave']) $('dropb').addEventListener(e, dropEnd);
+for (const b of document.querySelectorAll('#hud button')) b.addEventListener('keydown', e => e.preventDefault());
+
+// ---------- controls ----------
+addEventListener('keydown', e => {
+  if (e.code === 'KeyP' || e.code === 'Escape') { if (state === 'play') pause(); else if (state === 'pause' && e.code === 'KeyP') resume(); return; }
+  if (state !== 'play') return; if (e.code.startsWith('Arrow')) e.preventDefault(); keys.add(e.code); if (e.repeat) return;
+  if (e.code === 'KeyF') keyhole(); if (e.code === 'KeyE') dropStart(); if (e.code === 'KeyC') $('sneak').onclick(); if (e.code === 'KeyH') $('hintb').onclick();
+  const n = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code); if (n >= 0) useJar(n);
+});
+addEventListener('keyup', e => { keys.delete(e.code); if (e.code === 'KeyE') dropEnd(); });
+addEventListener('blur', () => { keys.clear(); holdEnd(); });
+const turn = (dx, dy, k) => { if (state !== 'play') return; P.yaw -= dx * k; P.pitch = clamp(P.pitch - dy * k, -1.35, 1.35); if (P.peek) { P.yaw = clamp(P.yaw, P.peek.yaw - .7, P.peek.yaw + .7); P.pitch = clamp(P.pitch, -.45, .45); } };
+let drag = null;
+$('c').addEventListener('pointerdown', e => {
+  if (state !== 'play') return;
+  if (document.pointerLockElement) { if (e.button === 0) holdStart(); return; }
+  if (!drag) { drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0 }; holdStart(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); }
+});
+addEventListener('pointermove', e => {
+  if (document.pointerLockElement) return turn(e.movementX, e.movementY, .0024);
+  if (drag?.id !== e.pointerId) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy); if (drag.moved >= 14) holdEnd(); turn(dx, dy, .0055);
+});
+// without mouse capture (phones, some browsers) press and hold on the thing without dragging
+addEventListener('pointerup', e => { if (document.pointerLockElement) { if (e.button === 0) holdEnd(); return; } if (drag?.id !== e.pointerId) return; holdEnd(); if (drag.moved < 14 && e.pointerType === 'mouse' && state === 'play') lock(); drag = null; });
+addEventListener('pointercancel', () => { drag = null; holdEnd(); });
+let locked = false; document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement) locked = true; else if (locked) { locked = false; pause(); } });
+addEventListener('contextmenu', e => e.preventDefault());
+{ let id = null; const s = $('stick'), move = e => { const r = s.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1; const l = Math.max(1, Math.hypot(x, y)); stick = [x / l, y / l]; $('nub').style.transform = `translate(${x / l * 34}px,${y / l * 34}px)`; }, stop = e => { if (e.pointerId !== id) return; id = null; stick = [0, 0]; $('nub').style.transform = ''; };
+  s.addEventListener('pointerdown', e => { id = e.pointerId; s.setPointerCapture(id); move(e); }); s.addEventListener('pointermove', e => { if (e.pointerId === id) move(e); }); s.addEventListener('pointerup', stop); s.addEventListener('pointercancel', stop); }
+
+// ---------- camera finish ----------
+const target = new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType, samples: touch ? 2 : 4 });
+const composer = new EffectComposer(renderer, target); composer.addPass(new RenderPass(scene, camera));
+const ao = touch ? null : new GTAOPass(scene, camera, 1, 1);
+if (ao) { ao.updateGtaoMaterial({ radius: .45, distanceExponent: 1.5, thickness: 1, scale: 1.1, samples: 8 }); ao.blendIntensity = .85; composer.addPass(ao); }
+// cap stray super-bright pixels, or the glow spreads them into a white haze
+composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform sampler2D tDiffuse;varying vec2 v;void main(){vec3 c=texture2D(tDiffuse,v).rgb;gl_FragColor=vec4(clamp(c,0.,3.),1.);}' }));
+composer.addPass(new UnrealBloomPass(new T.Vector2(256, 256), .28, .5, 1.05)); composer.addPass(new OutputPass());
+const lens = new ShaderPass({ uniforms: { tDiffuse: { value: null }, time: { value: 0 } }, vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform sampler2D tDiffuse;uniform float time;varying vec2 v;void main(){vec2 d=v-.5;float q=dot(d,d);vec3 c=vec3(texture2D(tDiffuse,v-d*q*.006).r,texture2D(tDiffuse,v).g,texture2D(tDiffuse,v+d*q*.006).b);c*=1.-q*.62;c+=(fract(sin(dot(v*997.+fract(time),vec2(12.9898,78.233)))*43758.5453)-.5)*.028;gl_FragColor=vec4(c,1.);}' });
+composer.addPass(lens);
+function resize() { renderer.setSize(innerWidth, innerHeight, false); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 1 ? 86 : 68; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+// everything solid casts and catches shadows
+scene.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.material.transparent && !o.material.isMeshBasicMaterial) o.castShadow = o.receiveShadow = true; });
+// if the computer struggles, drop the costly extras one at a time
+let slow = 0, frames = 0, level = 0;
+function watch(ms) { if (state !== 'play' || level > 2) return; slow += ms; if (++frames < 90) return; if (slow / frames > 34) { level++; if (level === 1 && ao) ao.enabled = false; else if (level === 2) { renderer.setPixelRatio(1); resize(); } else spots.forEach((s, i) => s.castShadow = i < 1); } slow = frames = 0; }
+
+// ---------- loop ----------
+let last = performance.now();
+renderer.setAnimationLoop(now => {
+  watch(now - last); const dt = Math.min(.05, (now - last) / 1000); last = now; const t = now / 1000;
+  if (state === 'play') {
+    S.time += dt; if (charge !== null) charge += dt;
+    moveYou(dt); herUpdate(dt); doorsUpdate(dt); music(dt);
+    if (S.great && yard(...cellOf(P))) win();
+  } else if (state === 'caught') { shhT -= dt; if (shhT <= 0) afterCaught(); }
+  if (state === 'menu' || state === 'story') { camera.position.set(10.5 * C + Math.sin(t * .2) * 3, 2.2, 17 * C - .5); camera.rotation.set(.08, Math.sin(t * .2) * .12, 0); const p = pos([10, 14]); her.g.position.set(p.x + 3, 0, p.z - .4); her.g.rotation.set(0, 0, 0); }
+  else if (P.peek) { camera.position.set(P.peek.x, .95, P.peek.z); camera.rotation.set(P.pitch, P.yaw, 0); }
+  else { camera.position.set(P.x, P.hidden ? 1.3 : P.y, P.z); camera.rotation.set(P.pitch, P.yaw, 0); }
+  camera.updateMatrixWorld();
+  for (const h of hides) h.g.visible = P.hidden?.h !== h;
+  flyToys(state === 'play' ? dt : 0);
+  for (const j of JARS) { j.g.visible = !S.jars[j.id]; j.g.glow.position.y = .2 + Math.sin(t * 2 + j.at[0]) * .05; if (j.case) j.case.visible = !S.piano; }
+  pole.visible = !S.pole; ladder.rungs.visible = !!S.ladder;
+  great.body.children[0].visible = !S.great; great.motes.forEach((m, i) => { const a = t * (.4 + i % 5 * .2) + i, r = S.great ? 1 + i % 4 * .4 : .15 + i % 4 * .08; m.position.set(Math.cos(a) * r, (S.great ? 1.2 : .7) + Math.sin(a * 1.7) * .5, Math.sin(a) * r); });
+  for (let i = rings.length - 1; i >= 0; i--) { const q = rings[i]; q.t += state === 'play' ? dt : 0; const k = q.t / .8; q.m.scale.setScalar(.2 + q.rad * Math.min(1, k)); q.m.material.opacity = .7 * (1 - k); if (k >= 1) { scene.remove(q.m); q.m.geometry.dispose(); q.m.material.dispose(); rings.splice(i, 1); } }
+  if (sayT > 0 && (sayT -= dt) <= 0) $('say').classList.remove('on');
+  flashT = Math.max(0, flashT - dt); $('flash').style.opacity = Math.min(1, flashT);
+  if (state === 'play') { holdUpdate(dt); if (state === 'play') hud(dt); } else if (holding) holdEnd();
+  lightUp(camera.position); lens.uniforms.time.value = t; composer.render();
+});
+setup(); menu(); $('load').hidden = true;
+
+</script></body></html>

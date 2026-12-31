@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#05060f">
 <title>Ishaan's Gaming Den</title>
-<meta name="description" content="27 original games made by Ishaan, from spooky nights to street racing. Pick a game, turn the sound up, and good luck.">
+<meta name="description" content="52 original games made by Ishaan, from spooky nights to street racing. Pick a game, turn the sound up, and good luck.">
 <link rel="icon" href="toybox/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -143,7 +143,7 @@ footer small{display:block;margin-top:8px;font-size:13px}
       <span class="small">WELCOME TO</span>
       <h1>Ishaan's<br><span class="flick">G</span>aming D<span class="flick2">e</span>n</h1>
     </div>
-    <p class="tag"><b>27 original games</b>, all made by Ishaan. Lock the doors, sneak past the neighbors, survive till 6&nbsp;AM, or race through Sydney. Turn the sound up... if you dare.</p>
+    <p class="tag"><b>52 original games</b>, all made by Ishaan. Lock the doors, sneak past the neighbors, survive till 6&nbsp;AM, or race through Sydney. Turn the sound up... if you dare.</p>
     <div class="actions">
       <button class="btn" id="brave">🎲 Feeling brave? Random game</button>
       <a class="btn ghost" href="#games">See all games</a>
@@ -179,17 +179,41 @@ footer small{display:block;margin-top:8px;font-size:13px}
     <h3>Meet Jayden's family</h3>
     <p class="sub">Every game stars a different member of the same family. Tap someone to play their story.</p>
     <div class="fam" id="fam"></div>
-    <p class="tree"><b>Sid</b> (the dad, and the hero of the whole universe) and <b>Maya</b> (the mom) have six kids: <b>Martin</b>, <b>Ruby</b>, <b>Jayden</b>, <b>Cassidy</b>, <b>Milo</b> and <b>Arlo</b>. Grandparents <b>Gus</b> and <b>Gloria</b>, <b>Aunt Lila</b>, <b>Aunt Rosie</b> and <b>Uncle Rocco</b> and <b>Uncle Peter</b> have adventures too, along with cousins <b>Theo</b>, <b>Poppy</b>, <b>Tyler</b>, <b>Jasper</b>, <b>Arson</b>, <b>Lee</b>, <b>Zara</b>, <b>Selena</b> (Zara's big sister), <b>Kai</b> (Zara's brother), <b>Bex</b>, <b>Juno</b>, <b>Andy</b>, <b>Lucas</b>, <b>Hazel</b>, <b>Kit</b>, <b>Wes</b>, <b>Louie</b>, <b>Nell</b> and <b>Remi</b>.</p>
+    <p class="tree"><b>Sid</b> (the dad, and the hero of the whole universe) and <b>Maya</b> (the mom) have six kids: <b>Martin</b>, <b>Ruby</b>, <b>Jayden</b>, <b>Cassidy</b>, <b>Milo</b> and <b>Arlo</b>. Grandparents <b>Gus</b> and <b>Gloria</b>, <b>Aunt Lila</b>, <b>Aunt Rosie</b> and <b>Uncle Rocco</b> and <b>Uncle Peter</b> have adventures too, along with cousins <b>Theo</b>, <b>Poppy</b>, <b>Tyler</b>, <b>Jasper</b>, <b>Arson</b>, <b>Lee</b>, <b>Zara</b>, <b>Selena</b> (Zara's big sister), <b>Kai</b> (Zara's brother), <b>Bex</b>, <b>Juno</b>, <b>Andy</b>, <b>Lucas</b>, <b>Hazel</b>, <b>Kit</b>, <b>Wes</b>, <b>Louie</b>, <b>Nell</b>, <b>Remi</b>, <b>Raine</b>, <b>Rory</b>, <b>Priya</b>, <b>Iris</b>, <b>Jay</b>, <b>Leo</b>, <b>Omar</b>, <b>Rafi</b>, <b>Nina</b>, <b>Dex</b>, <b>Max</b>, <b>Coco</b>, <b>Tessa</b> and <b>Harvey</b>. <b>Aunt Bea</b> and <b>Great-Aunt Dottie</b> join in as well.</p>
   </section>
 
   <footer>
     <div class="made">Created by Ishaan</div>
-    <small>All characters, art and code are original, except the 3D car model and map data in Crate Garage (credits in the game). Best played with headphones.</small>
+    <small>All characters, art and code are original, except the 3D car model in Crate Garage and Redline Rebels, and the map data in Crate Garage (credits in the games). Best played with headphones.</small>
   </footer>
 </div>
 
 <script>
 const GAMES = [
+  {s:"mr-drizzle", t:"Tap Tap, Mr. Drizzle", who:"Raine", b:"Somebody very tall and very wet keeps tapping at the windows. Lock up and don't let them in.", c:"night", k:"Home alone 3D", a:"#8cd8ff", sc:4},
+  {s:"night-matron", t:"The Night Matron", who:"Aunt Bea", b:"Search Thornwick School for Tilly and hide before the Night Matron finds you.", c:"sneak", k:"Sneak 3D", a:"#c9b8ff", sc:5},
+  {s:"stormdrop-isle", t:"Stormdrop Isle", who:"Rory", b:"Jump from the balloon and be the last one standing as the storm closes in.", c:"party", k:"Battle royale 3D", a:"#ffcc4d", sc:0},
+  {s:"everything-must-go", t:"Everything Must Go", who:"Priya", b:"A mall horror story. Priya only came to buy a present. Then the shutters came down.", c:"explore", k:"Story 3D", a:"#ffb03a", sc:4},
+  {s:"percy-plume", t:"The Last Reel of Percy Plume", who:"Iris", b:"A cartoon studio closed in 1938. Tonight the lights came back on.", c:"explore", k:"Explore 3D", a:"#e8c878", sc:4},
+  {s:"mother-mildew", t:"Creak! Escape Mother Mildew", who:"Jay", b:"Five days to get out. The floorboards creak and she hears everything.", c:"sneak", k:"Escape 3D", a:"#ff6a5a", sc:5},
+  {s:"mr-vesper", t:"Shh! Mr. Vesper", who:"Leo", b:"Win back the street's stolen sounds from the very tall man at number 7.", c:"sneak", k:"Sneak 3D", a:"#ffd23f", sc:3},
+  {s:"mind-the-doors", t:"Mind the Doors", who:"Omar", b:"Get Grandma's birthday cake up 13 floors in Grandpa's old lift.", c:"night", k:"Lift horror 3D", a:"#ffa84d", sc:3},
+  {s:"oddwild-zoo", t:"Oddwild Zoo", who:"Rafi", b:"The zoo is shut and the animals are not right. Find the 5 paw keys.", c:"roam", k:"Free roam 3D", a:"#c8f26a", sc:4},
+  {s:"hollyhock-house", t:"Hollyhock House", who:"Nina", b:"Find your cat in a haunted house with nothing but a camera flash.", c:"roam", k:"Ghost photos 3D", a:"#ffc86a", sc:3},
+  {s:"turbo-town", t:"Turbo Town Grand Prix", who:"Bex", b:"Kart racing on three tracks against computer drivers. Win the Golden Wheel.", c:"race", k:"Kart racing", a:"#4fc3ff", sc:0},
+  {s:"redline-rebels", t:"Redline Rebels", who:"Dex", b:"Race, drift and tune your way through Port Vesper to win back Grandpa's car.", c:"race", k:"Street racing 3D", a:"#ff3b4e", sc:0},
+  {s:"chef-thistlewhisk", t:"Escape Chef Thistlewhisk", who:"Andy", b:"The pizza delivery was a trap. Find the keys and get out of the restaurant.", c:"sneak", k:"Escape 3D", a:"#ff9a4d", sc:4},
+  {s:"craft-box-creeps", t:"Craft Box Creeps", who:"Kai", b:"Five nights in a craft-box playland. Learn each monster's rule.", c:"night", k:"Survival 3D", a:"#ffd24a", sc:4},
+  {s:"roll-a-rama", t:"The Pit at Roll-A-Rama", who:"Max", b:"Jump in the ball pit, land in 1998 and save your family from Dizzy.", c:"explore", k:"Time travel", a:"#ff5fa8", sc:3},
+  {s:"mr-lollop", t:"Don't Wake Mr. Lollop", who:"Coco", b:"The old toy rabbit on the shelf is not on the shelf.", c:"sneak", k:"Sneak", a:"#9fe6c4", sc:3},
+  {s:"tee-hee-pier", t:"Tee-Hee Pier", who:"Tessa", b:"Take back Grandpa's stolen laugh. Whatever you do, don't giggle.", c:"sneak", k:"Sneak 3D", a:"#ff6f8b", sc:3},
+  {s:"three-nights-at-fred", t:"3 Nights at Fred", who:"Great-Aunt Dottie", b:"Night guard at a wax museum where the wax is still warm, and it moves.", c:"night", k:"Night watch 3D", a:"#d9a86c", sc:4},
+  {s:"moonlight-diary", t:"Juno's Moonlight Diary", who:"Juno", b:"Someone stole every light on the street. Sneak, snoop and write it all down.", c:"sneak", k:"Mystery 3D", a:"#b9a6ff", sc:2},
+  {s:"mr-grimbly", t:"Ready or Not, Mr. Grimbly!", who:"Lucas (Luke)", b:"Hide from the 1974 hide-and-seek champion, or be the seeker yourself.", c:"sneak", k:"Hide & seek 3D", a:"#ff5470", sc:2},
+  {s:"one-kid-too-many", t:"One Kid Too Many", who:"Hazel", b:"Six kids sneak into Mr. Dupley's house. Only five were invited.", c:"party", k:"Party game 3D", a:"#c89bff", sc:3, mp:1},
+  {s:"night-school", t:"Madam Metronome's Night School", who:"Zara", b:"Find eight gold stars and get your sums right before the ticking gets faster.", c:"roam", k:"Maths chase 3D", a:"#ffd66e", sc:4},
+  {s:"gloomtown-arcade", t:"Gloomtown Arcade", who:"Lee", b:"Walk a spooky arcade town, design your character and beat the haunted mini-games.", c:"party", k:"Mini-games 3D", a:"#ff7ac8", sc:3},
+  {s:"cubblewood", t:"Cubblewood", who:"Harvey", b:"Build and explore a block world hidden inside Grandpa Gus's music box.", c:"explore", k:"Block building 3D", a:"#7dff6b", sc:1},
   {s:"boombox-showdown", t:"Boombox Showdown", who:"Remi", b:"A rhythm battle. Sing back against a toaster, an owl, a walking telly, a frog king and the sound-stealing Maestro Hush.", c:"party", k:"Rhythm battle", a:"#ff3fa4", sc:1},
   {s:"glowplex-after-dark", t:"Glowplex After Dark", who:"Marcus", b:"Ride inside Bumper the rhino, finish a mission every hour and watch out for Mr. Tuckins in the daycare.", c:"roam", k:"Free roam 3D", a:"#ff5fd0", sc:4},
   {s:"lanternfall", t:"Lanternfall", who:"Nell", b:"A 3D sword adventure inside Grandpa Gus's story book. Swords, blasters, cars and nine lands of monsters.", c:"explore", k:"Adventure RPG 3D", a:"#ffd66e", sc:1},
@@ -237,15 +261,31 @@ const FAM = [
   ["nell","Nell","Lanternfall","lanternfall"],
   ["marcus","Marcus","12 · Glowplex After Dark","glowplex-after-dark"],
   ["remi","Remi","Boombox Showdown","boombox-showdown"],
-  ["lee","Lee","14 · Gloomtown Arcade (soon)","#"],
+  ["lee","Lee","14 · Gloomtown Arcade","gloomtown-arcade"],
   ["selena","Selena","16 · Crate Garage","crate-garage"],
-  ["zara","Zara","14 · Game coming soon","#"],
-  ["bex","Bex","12 · Turbo Town (soon)","#"],
-  ["kai","Kai","14 · Craft Box Creeps (soon)","#"],
-  ["hazel","Hazel","10 · One Kid Too Many (soon)","#"],
-  ["juno","Juno","11 · Moonlight Diary (soon)","#"],
-  ["lucas","Lucas","8 · Mr. Grimbly (soon)","#"],
-  ["andy","Andy","12 · Chef Thistlewhisk (soon)","#"]
+  ["zara","Zara","14 · Night School","night-school"],
+  ["bex","Bex","12 · Turbo Town","turbo-town"],
+  ["kai","Kai","14 · Craft Box Creeps","craft-box-creeps"],
+  ["hazel","Hazel","10 · One Kid Too Many","one-kid-too-many"],
+  ["juno","Juno","11 · Moonlight Diary","moonlight-diary"],
+  ["lucas","Lucas","8 · Mr. Grimbly","mr-grimbly"],
+  ["andy","Andy","12 · Chef Thistlewhisk","chef-thistlewhisk"],
+  ["raine", "Raine", "10 · Mr. Drizzle", "mr-drizzle"],
+  ["bea", "Aunt Bea", "The Night Matron", "night-matron"],
+  ["rory", "Rory", "12 · Stormdrop Isle", "stormdrop-isle"],
+  ["priya", "Priya", "10 · Everything Must Go", "everything-must-go"],
+  ["iris", "Iris", "12 · Percy Plume", "percy-plume"],
+  ["jay", "Jay", "11 · Mother Mildew", "mother-mildew"],
+  ["leo", "Leo", "10 · Shh! Mr. Vesper", "mr-vesper"],
+  ["omar", "Omar", "10 · Mind the Doors", "mind-the-doors"],
+  ["rafi", "Rafi", "11 · Oddwild Zoo", "oddwild-zoo"],
+  ["nina", "Nina", "Hollyhock House", "hollyhock-house"],
+  ["dex", "Dex", "19 · Redline Rebels", "redline-rebels"],
+  ["max", "Max", "10 · Roll-A-Rama", "roll-a-rama"],
+  ["coco", "Coco", "9 · Mr. Lollop", "mr-lollop"],
+  ["tessa", "Tessa", "12 · Tee-Hee Pier", "tee-hee-pier"],
+  ["dottie", "Great-Aunt Dottie", "3 Nights at Fred", "three-nights-at-fred"],
+  ["harvey", "Harvey", "11 · Cubblewood", "cubblewood"]
 ];
 
 const grid = document.getElementById('grid');

@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tap Tap, Mr. Drizzle</title>
+<meta name="claude:search" content="A spooky but gentle night-at-home horror game where a tall dripping stranger taps at the windows. Lock the doors and windows, close curtains, check the peephole and ask for the family password until morning. First-person 3D: walk around the house. Rainy-night art with sound, three difficulty levels and a secret ending.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#0b0f1a;color:#eef2ff;font:16px/1.35 "Trebuchet MS",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;}
+#hud{position:fixed;top:8px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;font-weight:bold;text-shadow:0 2px 4px #000;pointer-events:none}
+#dot{position:fixed;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:rgba(255,255,255,.65);pointer-events:none}
+#heard{position:fixed;top:34px;left:10px;right:10px;text-align:center;color:#ffd66b;font-weight:bold;text-shadow:0 2px 4px #000,0 0 8px #000;pointer-events:none}
+#acts{position:fixed;left:8px;right:8px;bottom:150px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#help{position:fixed;right:10px;bottom:8px;font-size:12px;opacity:.7;text-align:right;text-shadow:0 1px 3px #000;pointer-events:none}
+#pad{position:fixed;left:16px;bottom:16px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.3);touch-action:none}
+#knob{position:absolute;left:36px;top:36px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.45);pointer-events:none}
+button{font:inherit;font-weight:bold;color:#eef2ff;background:rgba(37,48,90,.93);border:2px solid #56679f;border-radius:10px;padding:10px 14px;min-height:46px;cursor:pointer}
+button:hover{background:#34437c}
+button:focus-visible{outline:3px solid #ffd66b}
+button:disabled{opacity:.45;cursor:default}
+#peep{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 40%,transparent 0,transparent 30vmin,#0d0907 31vmin)}
+#over{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,8,18,.7);padding:12px}
+#over.talk{align-items:flex-end;background:none}
+#card{max-width:620px;width:100%;max-height:100%;overflow:auto;text-align:center}
+#over.talk #card{max-height:48%;background:rgba(8,12,26,.9);border:2px solid #56679f;border-radius:14px;padding:10px}
+#card h1{font-size:clamp(28px,6vw,48px);color:#9fd8ff;margin-bottom:6px;text-shadow:0 3px 0 #13213f}
+#card h2{font-size:clamp(18px,3.5vw,26px);color:#ffd66b;margin-bottom:6px}
+#card p{margin:6px 0;font-size:clamp(13px,2.4vw,17px)}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
+.hidden{display:none!important}
+@media (max-width:620px){button{padding:8px 10px;font-size:14px}#help{display:none}}
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="First-person view of the house"></canvas>
+<div id="peep" class="hidden"></div>
+<div id="hud"><span id="clock"></span><span id="place"></span><span id="stats"></span></div>
+<div id="heard" aria-live="polite"></div>
+<div id="dot"></div>
+<div id="acts"></div>
+<div id="pad" aria-label="Walk"><div id="knob"></div></div>
+<div id="help">Walk: W A S D or arrows ↑↓<br>Look: move the mouse, or arrows ←→<br>Click or E use · Q curtain · F torch<br>Esc brings the pointer back</div>
+<div id="over"><div id="card"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+/* ---------- sound ---------- */
+let AC=null,master=null,muted=false,musicT=0;
+function initAudio(){
+ if(AC){AC.resume();return}
+ try{
+  AC=new (window.AudioContext||window.webkitAudioContext)();
+  master=AC.createGain();master.gain.value=muted?0:.8;master.connect(AC.destination);
+  const buf=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=buf.getChannelData(0);
+  let l=0;for(let i=0;i<d.length;i++){l=(l+.06*(Math.random()*2-1))/1.06;d[i]=l*2.4+(Math.random()*2-1)*.12}
+  const n=AC.createBufferSource();n.buffer=buf;n.loop=true;
+  const f=AC.createBiquadFilter();f.type="lowpass";f.frequency.value=1800;
+  const v=AC.createGain();v.gain.value=.22;n.connect(f);f.connect(v);v.connect(master);n.start();
+ }catch(e){AC=null}
+}
+function tone(freq,dur,type="sine",vol=.2,when=0,pan=0,slide=0){
+ if(!AC)return;
+ const t=AC.currentTime+when,o=AC.createOscillator(),v=AC.createGain();
+ o.type=type;o.frequency.setValueAtTime(freq,t);
+ if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,freq+slide),t+dur);
+ v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(vol,t+.012);
+ v.gain.exponentialRampToValueAtTime(.0001,t+dur);
+ o.connect(v);
+ if(AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=pan;v.connect(p);p.connect(master)}else v.connect(master);
+ o.start(t);o.stop(t+dur+.05);
+}
+const sfx={
+ tap(p=0){[0,.22].forEach(w=>{tone(1900,.07,"triangle",.3,w,p);tone(620,.09,"sine",.25,w,p)})},
+ knock(){[0,.3,.6].forEach(w=>tone(150,.16,"sine",.6,w,0,-90))},
+ ring(){[0,.45].forEach(w=>{for(let i=0;i<8;i++)tone(i%2?880:1040,.05,"square",.07,w+i*.045)})},
+ click(){tone(320,.06,"square",.12);tone(180,.08,"square",.1,.05)},
+ swish(){tone(500,.25,"sawtooth",.04,0,0,-380)},
+ thunder(){tone(70,1.6,"sawtooth",.35,0,0,-35);tone(48,2,"sine",.5,.1)},
+ boo(){[110,117,233,247].forEach(f=>tone(f,1.1,"sawtooth",.16,0,0,-30))},
+ bye(){tone(330,.18,"triangle",.15);tone(247,.3,"triangle",.15,.18)},
+ win(){[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,.35,"triangle",.2,i*.17))}
+};
+// an original little music-box waltz
+const TUNE=[440,523,659,622,0,523,440,415,0,440,523,698,659,0,494,523];
+function music(dt){
+ if(!AC||paused)return;
+ musicT-=dt;
+ if(musicT<=0){
+  music.i=((music.i??-1)+1)%TUNE.length;
+  const f=TUNE[music.i];if(f)tone(f*2,.9,"sine",.035);
+  musicT=S&&S.prowl?.34:.62;
+ }
+}
+
+
+/* ---------- world data ---------- */
+const ROOMS={lounge:"Lounge",kitchen:"Kitchen",bed:"Bedroom",hall:"Hallway"};
+// n = the way out of the house
+const SPOTS={
+ lwin:{room:"lounge",type:"win",name:"lounge window",x:-7,z:3,n:[-1,0]},
+ front:{room:"lounge",type:"door",name:"front door",x:-3.5,z:6,n:[0,1]},
+ kwin:{room:"kitchen",type:"win",name:"kitchen window",x:-7,z:-3,n:[-1,0]},
+ back:{room:"kitchen",type:"door",name:"back door",x:-3.5,z:-6,n:[0,-1]},
+ bwin:{room:"bed",type:"win",name:"bedroom window",x:3.5,z:-6,n:[0,-1]}
+};
+const CARDPOS=[{room:"lounge",x:-1,z:5},{room:"kitchen",x:-6,z:-5},{room:"bed",x:1,z:-5}];
+const roomAt=(x,z)=>x<0?(z>0?"lounge":"kitchen"):(z>0?"hall":"bed");
+const MODES={
+ gentle:{lives:3,gap:[18,25],wait:20,loose:50},
+ normal:{lives:2,gap:[13,20],wait:15,loose:34},
+ hard:{lives:1,gap:[9,14],wait:11,loose:22}
+};
+const HOUR=45;
+const WORDS=["marshmallow","pineapple","wombat","noodles","trampoline","jellybean"];
+let S=null,mode="normal",paused=true,last=0,clock=0,fx={flash:0,scare:0,torch:0};
+const me={x:3,z:3,yaw:Math.PI/2,pitch:0};
+const face=(tx,tz)=>{me.yaw=Math.atan2(me.x-tx,me.z-tz);me.pitch=0};
+
+/* ---------- 3D ---------- */
+const renderer=new THREE.WebGLRenderer({canvas:$("view"),antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x0b1226);
+scene.fog=new THREE.Fog(0x0b1226,12,30);
+const cam=new THREE.PerspectiveCamera(70,1,.05,60);cam.rotation.order="YXZ";scene.add(cam);
+function resize(){renderer.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.fov=innerWidth<innerHeight?82:70;cam.updateProjectionMatrix()}
+addEventListener("resize",resize);resize();
+const amb=new THREE.AmbientLight(0x8d9bd0,.55);scene.add(amb);
+[[-3.5,3,0xffd9a0],[-3.5,-3,0xcfeee6],[3.5,-3,0xa9b8ff],[3.5,3,0xffc9b0]].forEach(([x,z,c])=>{const l=new THREE.PointLight(c,.62,8.5,1.4);l.position.set(x,2.7,z);scene.add(l)});
+const torch=new THREE.SpotLight(0xfff3c4,0,14,.42,.4,1);cam.add(torch);cam.add(torch.target);torch.position.set(.15,-.15,0);torch.target.position.set(0,0,-4);
+
+const mats={};
+const mat=c=>mats[c]||(mats[c]=new THREE.MeshLambertMaterial({color:c}));
+function add(geo,m,x,y,z,parent=scene){const o=new THREE.Mesh(geo,typeof m==="number"?mat(m):m);o.position.set(x,y,z);parent.add(o);return o}
+const box=(w,h,d,c,x,y,z,p)=>add(new THREE.BoxGeometry(w,h,d),c,x,y,z,p);
+const ball=(r,c,x,y,z,p)=>add(new THREE.SphereGeometry(r,16,12),c,x,y,z,p);
+const cyl=(a,b,h,c,x,y,z,p)=>add(new THREE.CylinderGeometry(a,b,h,16),c,x,y,z,p);
+const solids=[]; // [minx,maxx,minz,maxz]
+const block=(x,z,w,d)=>solids.push([x-w/2,x+w/2,z-d/2,z+d/2]);
+
+// a wall along x or z with gaps cut in it
+function wall(axis,at,from,to,holes,colour){
+ const piece=(a,b,y0,y1)=>{
+  if(b-a<.01||y1-y0<.01)return;
+  const len=b-a,mid=(a+b)/2;
+  if(axis==="x")box(len,y1-y0,.16,colour,mid,(y0+y1)/2,at);else box(.16,y1-y0,len,colour,at,(y0+y1)/2,mid);
+  if(y0<1)axis==="x"?block(mid,at,len,.16):block(at,mid,.16,len);
+ };
+ let p=from;
+ holes.sort((a,b)=>a.c-b.c).forEach(h=>{piece(p,h.c-h.w/2,0,3);piece(h.c-h.w/2,h.c+h.w/2,0,h.y0);piece(h.c-h.w/2,h.c+h.w/2,h.y1,3);p=h.c+h.w/2});
+ piece(p,to,0,3);
+}
+const WIN=c=>({c,w:1.7,y0:.85,y1:2.25}),DOOR=c=>({c,w:1.3,y0:0,y1:2.4}),GAP=c=>({c,w:1.8,y0:0,y1:2.4});
+wall("x",6,-7.08,7.08,[DOOR(-3.5)],0x4a4074);
+wall("x",-6,-7.08,7.08,[DOOR(-3.5),WIN(3.5)],0x34506e);
+wall("z",-7,-6,6,[WIN(-3),WIN(3)],0x3c5a6a);
+wall("z",7,-6,6,[],0x5a4660);
+wall("z",0,-6,6,[GAP(-3),GAP(3)],0x6a5670);
+wall("x",0,-7,7,[GAP(-3.5),GAP(3.5)],0x5e5a7c);
+// the outside walls stay solid to walk into
+block(-3.5,6,1.3,.16);block(-3.5,-6,1.3,.16);block(3.5,-6,1.7,.16);block(-7,3,.16,1.7);block(-7,-3,.16,1.7);
+// floors and ceiling
+[[-3.5,3,0x6b4a33],[-3.5,-3,0x6e6a62],[3.5,-3,0x54406a],[3.5,3,0x7a5a3c]].forEach(([x,z,c])=>{
+ box(7,.1,6,c,x,-.05,z);for(let i=-3;i<=3;i++)box(.02,.005,6,0x2a2028,x+i,.003,z);
+});
+box(14.2,.1,12.2,0x26233c,0,3.05,0);
+[[-3.5,3],[-3.5,-3],[3.5,-3],[3.5,3]].forEach(([x,z])=>ball(.16,new THREE.MeshBasicMaterial({color:0xfff0c0}),x,2.95,z));
+box(60,.1,60,0x0d1b16,0,-.2,0);
+
+// windows and doors
+const parts={},glass=new THREE.MeshBasicMaterial({color:0x9fc4ff,transparent:true,opacity:.1,depthWrite:false});
+const green=new THREE.MeshBasicMaterial({color:0x7ee08a}),red=new THREE.MeshBasicMaterial({color:0xff7b5c});
+for(const k in SPOTS){
+ const sp=SPOTS[k],g=new THREE.Group();
+ g.position.set(sp.x,0,sp.z);g.rotation.y=Math.atan2(-sp.n[0],-sp.n[1]); // local +z points indoors
+ scene.add(g);
+ const P=parts[k]={g};
+ if(sp.type==="win"){
+  [[0,2.25,1.9,.1],[0,.85,1.9,.1],[-.9,1.55,.1,1.5],[.9,1.55,.1,1.5],[0,1.55,.06,1.4]].forEach(([x,y,w,h])=>box(w,h,.24,0x8a5f45,x,y,0,g));
+  add(new THREE.PlaneGeometry(1.7,1.4),glass,0,1.55,0,g);
+  box(2.3,.07,.07,0xc9a24a,0,2.42,.18,g);
+  P.curt=[-1,1].map(d=>{const c=new THREE.Group();c.position.set(d*1.1,1.5,.16);g.add(c);
+   for(let i=0;i<6;i++)box(.17,1.75,.06,i%2?0x8c2f45:0x7a2539,-d*i*.165,0,i%2*.03,c);return{c,d}});
+  P.latch=box(.3,.06,.06,green,0,.98,.17,g);
+ }else{
+  const c=k==="front"?0x8a4f30:0x526b58;
+  box(.45,2.4,.1,c,-.425,1.2,0,g);box(.45,2.4,.1,c,.425,1.2,0,g);
+  box(.4,1.25,.1,c,0,.625,0,g);box(.4,.6,.1,c,0,2.1,0,g);
+  add(new THREE.PlaneGeometry(.4,.55),glass,0,1.525,0,g);
+  [-.7,.7].forEach(x=>box(.1,2.5,.24,0x4a3122,x,1.25,0,g));box(1.5,.1,.24,0x4a3122,0,2.45,0,g);
+  ball(.06,0xe3bd55,.5,1.05,.11,g);
+  box(.22,.14,.04,0x2c2016,.4,1.3,.07,g);P.latch=box(.24,.05,.05,green,.4,1.3,.11,g);
+ }
+}
+
+// furniture
+function solidBox(w,h,d,c,x,y,z){box(w,h,d,c,x,y,z);block(x,z,w,d)}
+solidBox(.9,.5,2.2,0x2f6b73,-.7,.25,2.9-1.6);box(.25,.6,2.2,0x3a808a,-.35,.7,1.3);
+cyl(.03,.03,1.5,0x222228,-6.4,.75,5.4);cyl(.2,.35,.35,0xf2cf7a,-6.4,1.6,5.4);
+box(2.4,.02,1.8,0x8c2f45,-3.5,.01,3);
+solidBox(2,.9,.7,0xb98a5a,-1.3,.45,-5.55);box(2.1,.07,.8,0xe6dccb,-1.3,.93,-5.55);ball(.15,0xc94f4f,-1.6,1.1,-5.55);cyl(.1,.1,.2,0xe9e4dc,-.9,1.06,-5.55);
+solidBox(.8,2,.8,0xdfe6ee,-6.4,1,-.7);
+solidBox(1.6,.45,2.4,0x5a3d2c,6,.22,-4.6);box(1.5,.2,1.8,0x4f86c6,6,.55,-4.3);box(1.2,.18,.5,0xf4f1ea,6,.55,-5.5);
+ball(.2,0xb98a5a,6,.8,-4.9);ball(.14,0xb98a5a,6,1.08,-4.9);[-.1,.1].forEach(d=>ball(.06,0xb98a5a,6+d,1.2,-4.9));
+solidBox(1.6,.08,.4,0x6d4a36,1.6,1.5,-.35);[0,1,2,3,4,5].forEach(i=>box(.14,.3+(i%3)*.06,.25,[0xd9644a,0xe3bd55,0x5fae78][i%3],1+i*.2,1.7,-.35));
+solidBox(.6,.8,1,0x7b5538,6.55,.4,3);box(.3,.14,.4,0xc94f4f,6.5,.87,3);box(.12,.1,.55,0xc94f4f,6.5,1,3);
+box(.8,1,.03,0xf5efd8,3.5,1.5,5.9);[0,1,2,3,4].forEach(i=>box(.55,.04,.01,0x59607d,3.5,1.8-i*.15,5.87));ball(.05,0xd9534f,3.5,1.95,5.87);
+box(.03,1,.8,0xc9a24a,6.9,1.7,1);box(.02,.85,.65,0x1d2a3f,6.87,1.7,1);ball(.14,0xd9a27c,6.82,1.85,.88);ball(.11,0xd9a27c,6.82,1.72,1.16);
+const notePos={x:3.5,z:5.9},phonePos={x:6.5,z:3};
+
+// soggy postcards
+const cardMesh=CARDPOS.map(c=>{const g=new THREE.Group();g.position.set(c.x,.03,c.z);g.rotation.y=.5;scene.add(g);
+ box(.4,.02,.28,new THREE.MeshBasicMaterial({color:0xece2c6}),0,0,0,g);box(.08,.025,.09,0x4b7fc4,.13,0,-.07,g);return g});
+
+// Mr. Drizzle. Feet at y=0, facing +z
+function makeDrizzle(){
+ const g=new THREE.Group(),own=c=>new THREE.MeshLambertMaterial({color:c,emissive:c,emissiveIntensity:.22});
+ const coat=own(0x8f8338),skin=own(0xc3d3dc),dark=own(0x1b1e27);
+ cyl(.22,.46,1.45,coat,0,.75,0,g);
+ [1.3,1.05,.8].forEach(y=>ball(.035,dark,0,y,.26+(1.45-y)*.17,g));
+ const head=ball(.27,skin,0,1.75,0,g);head.scale.y=1.25;
+ [-.11,.11].forEach(x=>{ball(.085,new THREE.MeshBasicMaterial({color:0xf6fbff}),x,1.81,.22,g);ball(.033,new THREE.MeshBasicMaterial({color:0x101c2e}),x,1.81,.3,g)});
+ const mouth=add(new THREE.TorusGeometry(.14,.014,8,24,Math.PI),dark,0,1.68,.27,g);mouth.rotation.z=Math.PI;
+ const hats={};
+ const hat=(n)=>{const h=new THREE.Group();g.add(h);hats[n]=h;return h};
+ let h=hat("plain");cyl(.52,.52,.05,own(0x565a2c),0,2.02,0,h);cyl(.24,.27,.3,own(0x565a2c),0,2.18,0,h);
+ h=hat("police");box(.5,.3,.36,own(0xd9d6c8),0,2.2,0,h);box(.62,.07,.46,own(0x27365f),0,2.02,0,h);
+ h=hat("mum");const sc=ball(.32,own(0xc6476b),0,1.87,-.08,h);sc.scale.y=1.2;
+ h=hat("cat");[-.17,.17].forEach(x=>add(new THREE.ConeGeometry(.11,.26,4),own(0xe79a4c),x,2.14,0,h));[-1,1].forEach(d=>[1.7,1.76].forEach(y=>box(.3,.012,.012,dark,d*.35,y,.27,h)));
+ h=hat("pizza");box(.7,.1,.5,own(0xd9b47a),0,1.15,.55,h);
+ const arm=new THREE.Group();arm.position.set(.22,1.38,0);g.add(arm);
+ const a=cyl(.06,.06,.55,coat,.16,0,.14,arm);a.rotation.z=-1.2;a.rotation.y=-.6;
+ ball(.075,skin,.34,.08,.3,arm);cyl(.02,.02,.9,dark,.34,.3,.3,arm);
+ const hook=add(new THREE.TorusGeometry(.1,.02,8,16,Math.PI),dark,.24,.75,.3,arm);
+ add(new THREE.ConeGeometry(.14,.55,8),own(0x2b3150),.34,-.35,.3,arm).rotation.x=Math.PI;
+ const drips=[];for(let i=0;i<8;i++)drips.push(ball(.022,new THREE.MeshBasicMaterial({color:0x9fd0ff}),Math.cos(i*2.4)*.45,1,Math.sin(i*2.4)*.3,g));
+ g.userData={coat,arm,hats,drips};
+ scene.add(g);g.visible=false;return g;
+}
+const man=makeDrizzle();
+const manLight=new THREE.PointLight(0x9fc8ff,0,5,1.5);scene.add(manLight);
+function dress(kind){
+ const u=man.userData,c=kind==="police"?0x27365f:kind==="mum"?0x6b4a63:kind==="realmum"?0x2f8f8a:0x8f8338;
+ u.coat.color.set(c);u.coat.emissive.set(c);
+ const h={police:"police",mum:"mum",cat:"cat",realmum:"mum"}[kind]||"plain";
+ for(const n in u.hats)u.hats[n].visible=n===h||(n==="pizza"&&kind==="pizza");
+ u.arm.visible=kind!=="realmum";u.drips.forEach(d=>d.visible=kind!=="realmum");
+}
+function placeMan(){
+ let k=null,kind="";
+ if(S&&S.talk){k="front";kind=VIS[S.talk.id].art}else if(S&&S.prowl)k=S.prowl.k;else if(!S)k="lwin";
+ if(fx.scare>0){
+  dress("");man.visible=true;const d=1.15-(1.7-fx.scare)*.3;
+  man.position.set(me.x-Math.sin(me.yaw)*d+rnd(-.02,.02),1.3-1.78,me.z-Math.cos(me.yaw)*d+rnd(-.02,.02));
+  man.rotation.y=me.yaw;manLight.position.set(man.position.x+Math.sin(me.yaw)*.6,1.4,man.position.z+Math.cos(me.yaw)*.6);manLight.intensity=.9;return;
+ }
+ man.visible=!!k;manLight.intensity=k?.9:0;
+ if(!k)return;
+ const sp=SPOTS[k];dress(kind);
+ const out=S&&S.talk?1.7:.8,side=S&&S.talk?0:.33; // stand a bit to one side of the window bar
+ man.position.set(sp.x+sp.n[0]*out+sp.n[1]*side,kind==="realmum"?-.3:-.05+Math.sin(clock*1.7)*.03,sp.z+sp.n[1]*out-sp.n[0]*side);
+ man.rotation.y=Math.atan2(-sp.n[0],-sp.n[1]);
+ manLight.position.set(sp.x+sp.n[0]*(out-.55)+sp.n[1]*.7,2,sp.z+sp.n[1]*(out-.55)+sp.n[0]*.7);
+ man.userData.arm.rotation.z=S&&S.talk?0:Math.max(0,Math.sin(clock*8))*.18;
+ man.userData.drips.forEach((d,i)=>d.position.y=1.9-((clock*.8+i*.19)%1)*1.6);
+}
+
+// rain, only outside the house
+const N=1400,rp=new Float32Array(N*6),drops=[];
+while(drops.length<N){const x=rnd(-14,14),z=rnd(-13,13);if(Math.abs(x)<7.2&&Math.abs(z)<6.2)continue;drops.push({x,z,y:rnd(0,5),s:rnd(5,8)})}
+const rg=new THREE.BufferGeometry();rg.setAttribute("position",new THREE.BufferAttribute(rp,3));
+scene.add(new THREE.LineSegments(rg,new THREE.LineBasicMaterial({color:0x8fb4ee,transparent:true,opacity:.55})));
+function rainStep(dt){
+ drops.forEach((d,i)=>{d.y-=d.s*dt;if(d.y<0)d.y+=5;rp.set([d.x,d.y,d.z,d.x+.03,d.y+.28,d.z],i*6)});
+ rg.attributes.position.needsUpdate=true;
+}
+
+/* ---------- state ---------- */
+function newNight(){
+ S={t:0,hour:-1,lives:MODES[mode].lives,word:pick(WORDS),spots:{},prowl:null,next:18,looseT:MODES[mode].loose,
+  talk:null,torch:3,police:false,lastSpot:null,note:"",noteT:0,cards:CARDPOS.map((c,i)=>({i,found:false}))};
+ for(const k in SPOTS)S.spots[k]={locked:true,curtain:false};
+ S.spots.kwin.locked=false;S.spots.bwin.locked=false;
+ me.x=3;me.z=3;me.yaw=Math.PI/2;me.pitch=0;
+}
+const CARDTEXT=[
+ "“Dear anyone. My house was a lovely old rain barrel. It cracked in the big storm.”",
+ "“I tap because I am cold. I ask to come in because nobody ever asks ME in.”",
+ "“I do like cocoa. I have never had it warm. — D.”"
+];
+function say(text,secs=5){S.note=text;S.noteT=secs}
+const found=()=>S.cards.filter(c=>c.found).length;
+const cardOut=c=>!c.found&&S.t>HOUR*(c.i*2+.5);
+
+/* ---------- story ---------- */
+function hourEvent(h){
+ if(h===0)return phoneCall("Mum is ringing",
+  `“Hi, Raine! My shift finishes at six. Lock every window and door. Don't open for <b>anybody</b> unless they know our family password. Tonight it's <b>${S.word.toUpperCase()}</b>.”`,
+  "“The kitchen and bedroom windows don't latch well. Check them!”");
+ if(h===1)return visitor("pizza");
+ if(h===3)return visitor("police");
+ if(h===5)return visitor("cat");
+ if(h===6)return visitor("fakemum");
+ if(h===7)return phoneCall("Mum is ringing",
+  `“Just checking on you. Remember, only someone who says <b>${S.word.toUpperCase()}</b>. I love you. Nearly home!”`,
+  found()===3?"You have all three soggy postcards. Maybe there is something kind you can do when Mum gets home.":"");
+}
+function phoneCall(title,a,b){sfx.ring();modal(`<h2>📞 ${title}</h2><p>${a}</p>${b?`<p>${b}</p>`:""}`,[["Okay",closeModal]])}
+const VIS={
+ pizza:{title:"Knock knock at the front door",hello:"“Pizza delivery! One extra-large, extra-soggy. Just open up and I'll pop it inside.”",
+  peek:"A man holds a flat box. It is dripping. A crooked umbrella hangs from his arm. You didn't order pizza.",
+  ask:"“Password? Er… is it… PEPPERONI?”",no:"“Fine. I'll eat it myself. Drip, drip.”",art:"pizza"},
+ police:{title:"Knock knock at the front door",hello:"“Police. We've had reports of a strange man. Best let me in to look around.”",
+  peek:"A very tall officer. The hat is made of soggy newspaper, and there's that umbrella again.",
+  ask:"“Police officers don't need pass… um. Is it UMBRELLA?”",no:"“Very wise,” he mutters, and he does not sound happy about it.",art:"police"},
+ cat:{title:"Scratching at the front door",hello:"“Meow. Meeeow. I am a small lost kitten. Please open the big door.”",
+  peek:"No kitten. Just a very long raincoat wearing cat ears and drawn-on whiskers.",
+  ask:"“Meow…word? Is it MEOW?”",no:"The “kitten” squelches away on two very long legs.",art:"cat"},
+ fakemum:{title:"Knock knock at the front door",hello:"A high, wobbly voice: “Raine, sweetie, it's Mummy! I'm home early and I lost my key.”",
+  peek:"A headscarf… and a wide thin smile. Mum does not drip like that.",
+  ask:"“Of course I know it, darling. It's… PUDDLE?”",no:"“You're no fun,” says a deep voice.",art:"mum"},
+ mum:{title:"A key rattles. Then a knock.",hello:"“Raine? It's me! My key is stuck in this wet lock.”",
+  peek:"It's Mum, looking tired and happy. No umbrella with a crooked handle.",ask:"",no:"",art:"realmum"}
+};
+function visitor(id){
+ S.prowl=null;sfx.knock();
+ S.talk={id,peeked:false,text:VIS[id].hello};
+ me.x=-3.5;me.z=4.2;face(-3.5,6);
+ talkCard();
+}
+function talkCard(){
+ const t=S.talk,v=VIS[t.id];
+ const b=[["👁 Look through the peephole",()=>{t.peeked=true;t.text=v.peek;me.z=5.62;me.x=-3.5;face(-3.5,6);sfx.click();talkCard()}],
+  ["🔑 “What's the password?”",()=>{t.text=t.id==="mum"?`“${S.word.toUpperCase()}!” says Mum. “Good remembering, Raine.”`:v.ask;talkCard()}],
+  ["🚪 Open the door",()=>{if(t.id==="mum")return morning();caught("front","You opened the door without the password.")}]];
+ if(t.id!=="mum")b.push(["✋ “No. Go away!”",()=>{sfx.bye();S.talk=null;me.z=4.4;closeModal();S.next=Math.max(S.next,8);say(v.no,6)}]);
+ modal(`<h2>${v.title}</h2><p>${t.text}</p>`,b,"talk");
+}
+
+/* ---------- prowling ---------- */
+function startProwl(){
+ const keys=Object.keys(SPOTS).filter(k=>k!==S.lastSpot);
+ const open=keys.filter(k=>!S.spots[k].locked);
+ const k=open.length&&Math.random()<.45?pick(open):pick(keys);
+ S.lastSpot=k;S.prowl={k,left:MODES[mode].wait,tapT:0};
+}
+// -1 left, 1 right, from where you are looking
+function panTo(x,z){const dx=x-me.x,dz=z-me.z,d=Math.hypot(dx,dz)||1;return Math.max(-1,Math.min(1,(dx*Math.cos(me.yaw)-dz*Math.sin(me.yaw))/d))}
+function updateProwl(dt){
+ const p=S.prowl,sp=SPOTS[p.k],st=S.spots[p.k],here=roomAt(me.x,me.z)===sp.room;
+ p.left-=dt*(st.curtain&&st.locked?2.2:1);p.tapT-=dt;
+ if(p.tapT<=0){
+  p.tapT=2.6;sfx.tap(panTo(sp.x,sp.z));
+  say(here?(st.locked?`He's at the ${sp.name}. It's locked. “Let me in?”`:`He's at the ${sp.name} and it is NOT locked! Lock it!`)
+          :`Tap… tap… from the ${ROOMS[sp.room].toUpperCase()}.`,3);
+ }
+ if(p.left<=0){
+  S.prowl=null;S.next=rnd(...MODES[mode].gap);
+  if(st.locked){sfx.bye();say("The handle rattles… and stops. Footsteps squelch away.",4)}
+  else caught(p.k,`The ${sp.name} was unlocked.`);
+ }
+}
+function caught(k,why){
+ S.prowl=null;S.talk=null;closeModal();
+ fx.scare=1.7;sfx.boo();paused=true;me.x=2.6;me.z=3;face(-1,3);
+ const night=S;
+ setTimeout(()=>{
+  if(S!==night)return;
+  S.lives--;S.spots[k].locked=true;fx.scare=0;
+  if(S.lives>0)modal(`<h2>Eek! He nearly got in!</h2><p>${why}</p><p>You shoved it shut just in time. Chances left: <b>${S.lives}</b></p>`,
+    [["Keep going",()=>{S.next=12;closeModal()}]]);
+  else modal(`<h1>A Soggy Visitor</h1><p>${why}</p><p>Mr. Drizzle strolls in, puts his feet up and pours himself a very wet cup of tea. When Mum gets home, every sock in the house is soaked.</p><p>“Lovely and dry in here,” he says.</p>`,
+    [["Try tonight again",start],["Main menu",menu]]);
+ },1700);
+}
+function morning(){
+ S.talk=null;S.prowl=null;closeModal();
+ if(found()===3)modal(`<h2>Mum is home!</h2><p>You show her the three soggy postcards. Out on the lawn, someone very tall is shivering.</p><p>What do you want to do?</p>`,
+   [["☕ Leave warm cocoa on the step",()=>ending(true)],["🔒 Shut the door tight",()=>ending(false)]]);
+ else ending(false);
+}
+function ending(cocoa){
+ sfx.win();
+ if(cocoa)modal(`<h1>Cocoa on the Step</h1><p>You and Mum set a warm mug outside and lock the door again. Through the window you watch him sip it. The rain slows… and stops.</p><p>He tips his hat, leaves his umbrella by the mat, and walks home to a brand new rain barrel.</p><p><b>Secret ending found!</b></p>`,[["Play again",start],["Main menu",menu]]);
+ else modal(`<h1>Good Morning!</h1><p>You kept the house safe all night. Mum makes pancakes.</p><p>Soggy postcards found: <b>${found()} of 3</b>. ${found()<3?"Find all three to discover a secret ending.":""}</p>`,[["Play again",start],["Main menu",menu]]);
+}
+
+/* ---------- what you can use ---------- */
+function looking(x,z,reach){
+ const dx=x-me.x,dz=z-me.z,d=Math.hypot(dx,dz);
+ if(d>reach||roomAt(me.x,me.z)!==roomAt(x*.93,z*.93))return 0;
+ const dot=(-Math.sin(me.yaw)*dx-Math.cos(me.yaw)*dz)/(d||1);
+ return dot>.55||d<.8?dot+1/(d+1):0;
+}
+function phone(){
+ modal("<h2>Who do you want to ring?</h2>",[
+  ["Mum",()=>phoneCall("Mum",`“You're doing great. The password is <b>${S.word.toUpperCase()}</b>. If you hear tapping, go to that room, lock up and close the curtain.”`,"")],
+  ["Mrs. Pennywhistle next door",()=>{const loose=Object.keys(SPOTS).filter(k=>!S.spots[k].locked).map(k=>SPOTS[k].name);
+    phoneCall("Mrs. Pennywhistle",loose.length?`“I can see from my window, dear. Your ${loose.join(" and your ")} ${loose.length>1?"don't":"doesn't"} look latched.”`:"“Everything looks shut tight from here, dear.”","")}],
+  [S.police?"Police (already came)":"Police",()=>{if(S.police)return closeModal();S.police=true;S.prowl=null;S.next=45;
+    phoneCall("The police","“Good call. A real officer will drive past with the blue lights on. We won't ask you to open up.”","Mr. Drizzle hides for a while.")}],
+  ["Hang up",closeModal]]);
+}
+function actions(){
+ const list=[];let best=null,score=0;
+ const consider=(s,f)=>{if(s>score){score=s;best=f}};
+ for(const k in SPOTS){const sp=SPOTS[k];consider(looking(sp.x,sp.z,3),()=>{
+   const st=S.spots[k];
+   list.push({key:"e",label:st.locked?`🔒 ${cap(sp.name)}: locked`:`🔓 Lock ${sp.name} (E)`,off:st.locked,fn:()=>{st.locked=true;sfx.click()}});
+   if(sp.type==="win")list.push({key:"q",label:st.curtain?"Open curtain (Q)":"Close curtain (Q)",fn:()=>{st.curtain=!st.curtain;sfx.swish()}});
+ })}
+ S.cards.forEach(c=>{const p=CARDPOS[c.i];if(cardOut(c))consider(looking(p.x,p.z,2.2)*1.4,()=>list.push({key:"e",label:"✉ Pick up soggy postcard (E)",fn:()=>{
+   c.found=true;sfx.click();modal(`<h2>Soggy postcard ${found()} of 3</h2><p>${CARDTEXT[c.i]}</p>`,[["Put it in your pocket",closeModal]])}}))});
+ consider(looking(phonePos.x,phonePos.z,2.2),()=>list.push({key:"e",label:"📞 Use the phone (E)",fn:phone}));
+ consider(looking(notePos.x,notePos.z,2.2),()=>list.push({key:"e",label:"📝 Read Mum's note (E)",fn:()=>modal(
+   `<h2>Mum's note</h2><p>1. Lock windows and doors.<br>2. Close curtains. He gives up faster.<br>3. Never open without the password: <b>${S.word.toUpperCase()}</b><br>4. Storms shake the latches loose. Keep checking.</p>`,[["Got it",closeModal]])}));
+ if(best)best();
+ const p=S.prowl;
+ if(p&&looking(SPOTS[p.k].x,SPOTS[p.k].z,6))list.push({key:"f",label:`🔦 Shine torch (${S.torch}) (F)`,off:S.torch<1,fn:()=>{
+   S.torch--;fx.torch=.8;sfx.click();sfx.bye();S.next=rnd(...MODES[mode].gap);say("“Too bright!” He covers his big round eyes and scurries off.",4);
+   setTimeout(()=>{if(S&&S.prowl===p)S.prowl=null},450)}});
+ return list;
+}
+
+/* ---------- screens ---------- */
+const locked=()=>document.pointerLockElement===$("view");
+let mouseUser=false;
+function lockMouse(){
+ if(!mouseUser||paused||locked())return;
+ try{const p=$("view").requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(e){}
+}
+function modal(html,buttons,kind){
+ if(locked())document.exitPointerLock();
+ paused=true;keys.clear();stick.x=stick.y=0;
+ const c=$("card");c.innerHTML=html;
+ const row=document.createElement("div");row.className="row";
+ for(const [label,fn] of buttons){const b=document.createElement("button");b.textContent=label;b.onclick=e=>{initAudio();mouseUser=e.pointerType?e.pointerType==="mouse":matchMedia("(pointer:fine)").matches;fn();lockMouse()};row.appendChild(b)}
+ c.appendChild(row);
+ $("over").className=kind||"";
+}
+function closeModal(){$("over").className="hidden";paused=false}
+let uiKey="",current=[];
+function hud(){
+ const playing=S&&!paused&&$("over").className==="hidden";
+ for(const id of ["dot","pad","help"])$(id).classList.toggle("hidden",!playing);
+ $("view").style.cursor=playing?"none":"default";
+ $("peep").classList.toggle("hidden",!(S&&S.talk&&S.talk.peeked));
+ for(const id of ["hud","heard"])$(id).classList.toggle("hidden",!S);
+ if(S){
+  const h=Math.min(9,Math.floor(S.t/HOUR));
+  $("clock").textContent=`🕘 ${((8+h)%12)+1}:00 ${h<3?"PM":"AM"}`;
+  $("place").textContent=ROOMS[roomAt(me.x,me.z)];
+  $("stats").textContent=`❤ ${Math.max(0,S.lives)}   ✉ ${found()}/3`;
+  $("heard").textContent=S.noteT>0?S.note:"";
+ }
+ current=playing?actions():[];
+ const key=JSON.stringify(current.map(a=>[a.label,!!a.off]));
+ if(key!==uiKey){
+  uiKey=key;$("acts").innerHTML="";
+  current.forEach((a,i)=>{const b=document.createElement("button");b.textContent=a.label;b.disabled=!!a.off;b.onclick=()=>use(current[i]);$("acts").appendChild(b)});
+ }
+}
+function use(a){if(a&&!a.off&&!paused){initAudio();a.fn()}}
+function menu(){
+ S=null;me.x=-4.2;me.z=3;face(-7,3);fx.scare=0;
+ modal(`<h1>Tap Tap,<br>Mr. Drizzle</h1><p>It's a rainy night and you are Raine, home on your own. Somebody very tall and very wet keeps tapping at the windows.</p><p>Walk around the house, lock up, close the curtains, and <b>don't let him in</b> until Mum gets home at 6 AM.</p><p>Pick how spooky:</p>`,
+  [["🌙 Gentle",()=>{mode="gentle";start()}],["🌧 Normal",()=>{mode="normal";start()}],["⛈ Hard",()=>{mode="hard";start()}],
+   [muted?"🔇 Sound off":"🔊 Sound on",()=>{muted=!muted;if(master)master.gain.value=muted?0:.8;menu()}]]);
+}
+function start(){initAudio();fx.scare=0;newNight();closeModal()}
+
+/* ---------- controls ---------- */
+const keys=new Set(),stick={x:0,y:0};
+addEventListener("keydown",e=>{
+ const k=e.key.toLowerCase();
+ if(!S||paused)return;
+ if(k.startsWith("arrow"))e.preventDefault();
+ if(!e.repeat){const a=current.find(a=>a.key===k);if(a)return use(a)}
+ keys.add(k);
+});
+addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));
+addEventListener("blur",()=>keys.clear());
+let drag=null;
+const view=$("view");
+function turn(dx,dy){me.yaw-=dx*.0028;me.pitch=Math.max(-1.1,Math.min(.8,me.pitch-dy*.0024))}
+view.addEventListener("pointerdown",e=>{
+ if(e.pointerType==="mouse"){
+  mouseUser=true;
+  if(locked())use(current.find(a=>a.key==="e"));else lockMouse();
+  return;
+ }
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY};view.setPointerCapture(e.pointerId);
+});
+view.addEventListener("pointermove",e=>{
+ if(paused||!S)return;
+ if(e.pointerType==="mouse"){mouseUser=true;if(!locked())turn(e.movementX,e.movementY);return}
+ if(!drag||e.pointerId!==drag.id)return;
+ turn(-(e.clientX-drag.x)*2,-(e.clientY-drag.y)*2);
+ drag.x=e.clientX;drag.y=e.clientY;
+});
+document.addEventListener("mousemove",e=>{if(locked()&&!paused&&S)turn(e.movementX,e.movementY)});
+["pointerup","pointercancel"].forEach(n=>view.addEventListener(n,()=>drag=null));
+const pad=$("pad");let padId=null;
+function padMove(e){
+ const r=pad.getBoundingClientRect();let x=(e.clientX-r.left-60)/45,y=(e.clientY-r.top-60)/45;
+ const m=Math.max(1,Math.hypot(x,y));stick.x=x/m;stick.y=y/m;
+}
+pad.addEventListener("pointerdown",e=>{padId=e.pointerId;pad.setPointerCapture(padId);initAudio();padMove(e)});
+pad.addEventListener("pointermove",e=>{if(e.pointerId===padId)padMove(e)});
+["pointerup","pointercancel"].forEach(n=>pad.addEventListener(n,()=>{padId=null;stick.x=stick.y=0}));
+
+const hit=(x,z)=>solids.some(([a,b,c,d])=>x>a-.28&&x<b+.28&&z>c-.28&&z<d+.28);
+let stepT=0;
+function walk(dt){
+ me.yaw+=((keys.has("arrowleft")?1:0)-(keys.has("arrowright")?1:0))*2.4*dt;
+ let f=(keys.has("w")||keys.has("arrowup")?1:0)-(keys.has("s")||keys.has("arrowdown")?1:0)-stick.y;
+ let s=(keys.has("d")?1:0)-(keys.has("a")?1:0)+stick.x;
+ const m=Math.hypot(f,s);if(m<.1)return;
+ if(m>1){f/=m;s/=m}
+ const sp=3.3*dt,dx=(-Math.sin(me.yaw)*f+Math.cos(me.yaw)*s)*sp,dz=(-Math.cos(me.yaw)*f-Math.sin(me.yaw)*s)*sp;
+ if(!hit(me.x+dx,me.z))me.x+=dx;
+ if(!hit(me.x,me.z+dz))me.z+=dz;
+ stepT-=dt;if(stepT<=0){stepT=.42;tone(90,.08,"sine",.12)}
+}
+
+/* ---------- loop ---------- */
+function update(dt){
+ walk(dt);
+ S.t+=dt;S.noteT-=dt;
+ const h=Math.floor(S.t/HOUR);
+ if(h>S.hour){S.hour=h;
+  if(h>=9)return visitor("mum");
+  hourEvent(h);if(paused)return;
+ }
+ if(Math.random()<dt/22){fx.flash=.35;sfx.thunder()}
+ S.looseT-=dt;
+ if(S.looseT<=0){
+  S.looseT=MODES[mode].loose*rnd(.7,1.3);
+  const k=pick(Object.keys(SPOTS).filter(k=>!S.prowl||S.prowl.k!==k));
+  if(S.spots[k].locked){S.spots[k].locked=false;say(`Clunk. The wind shook a latch loose in the ${ROOMS[SPOTS[k].room].toLowerCase()}.`,4)}
+ }
+ if(S.prowl)updateProwl(dt);
+ else{S.next-=dt;if(S.next<=0&&S.t<HOUR*9-10)startProwl()}
+}
+function draw(dt){
+ placeMan();
+ for(const k in SPOTS){
+  const st=S?S.spots[k]:{locked:true,curtain:false},P=parts[k];
+  P.latch.material=st.locked?green:red;P.latch.rotation.z=st.locked?0:1;
+  if(P.curt)P.curt.forEach(({c})=>c.scale.x+=((st.curtain?1.12:.28)-c.scale.x)*Math.min(1,dt*9));
+ }
+ cardMesh.forEach((m,i)=>m.visible=!!S&&cardOut(S.cards[i]));
+ cam.position.set(me.x,1.45,me.z);cam.rotation.set(me.pitch,me.yaw,0);
+ const flash=fx.flash>0?fx.flash*2:0;
+ amb.intensity=.55+flash*.5;scene.background.setHex(flash>.3?0x6f7fae:0x0b1226);scene.fog.color.copy(scene.background);
+ torch.intensity=fx.torch>0?2.2:0;
+ renderer.render(scene,cam);
+}
+function frame(now){
+ const dt=Math.min(.1,(now-last)/1000||0);last=now;clock+=dt;
+ if(S&&!paused&&!document.hidden)update(dt);
+ music(dt);rainStep(dt);
+ fx.flash=Math.max(0,fx.flash-dt);fx.torch=Math.max(0,fx.torch-dt);fx.scare=Math.max(0,fx.scare-dt*.5);
+ hud();draw(dt);
+ requestAnimationFrame(frame);
+}
+menu();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

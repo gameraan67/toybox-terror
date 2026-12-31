@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Mind the Doors</title>
+<meta name="claude:search" content="Mind the Doors is an original 3D elevator horror game played in the browser. You ride a creaky old lift floor by floor, look around, and use the close, open, lights and alarm buttons to survive the strange guests. It is a first-person spooky survival game with jumpscares.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{height:100%;overflow:hidden;background:#000;color:#f3e6c8;font-family:Georgia,serif}
+canvas{display:block;position:fixed;inset:0;touch-action:none}
+.hide{display:none!important}
+#hud{position:fixed;inset:0;pointer-events:none}
+#top{display:flex;justify-content:space-between;align-items:flex-start;padding:10px 14px;font-size:22px;text-shadow:0 2px 6px #000}
+#floor{font:bold 30px monospace;color:#ffb22e;background:#120c06;border:2px solid #7a5a22;border-radius:8px;padding:2px 14px}
+#rulesBtn{pointer-events:auto;font:16px Georgia;background:#2a1c10;color:#f3e6c8;border:2px solid #9c7a3c;border-radius:8px;padding:6px 10px}
+#msg{position:absolute;left:5%;right:5%;top:72px;text-align:center;font-size:19px;line-height:1.35;text-shadow:0 0 8px #000,0 2px 4px #000}
+#panel{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:center;padding:10px 8px 18px}
+#panel button{pointer-events:auto;touch-action:none;flex:1;max-width:150px;height:76px;border-radius:16px;border:3px solid #b9975a;background:#2b1d12;color:#f3e6c8;font:bold 14px Georgia}
+#panel button b{display:block;font-size:24px}
+#panel button.on{background:#ffb22e;color:#1a0f05}
+#dot{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff8}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;overflow:auto;text-align:center;padding:24px;background:#0b0604ee;gap:14px}
+.screen h1{font-size:clamp(36px,9vw,70px);color:#ffb22e;text-shadow:0 0 18px #a3300c}
+.screen p{max-width:520px;line-height:1.5;font-size:17px}
+.screen ol{max-width:520px;text-align:left;line-height:1.45;padding-left:20px}
+.screen li{margin-bottom:8px}
+.screen button{font:bold 20px Georgia;padding:12px 26px;border-radius:12px;border:3px solid #ffb22e;background:#3a1c0c;color:#fff}
+#flash{position:fixed;inset:0;background:#b00;opacity:0;pointer-events:none}
+</style></head><body>
+<div id="hud" class="hide">
+  <div id="top"><div id="hearts"></div><div id="floor">G</div><button id="rulesBtn">📋 Rules</button></div>
+  <div id="msg"></div><div id="dot"></div>
+  <div id="panel">
+    <button data-b="close"><b>▶◀</b>HOLD CLOSE</button>
+    <button data-b="open"><b>◀▶</b>HOLD OPEN</button>
+    <button data-b="light"><b>💡</b>LIGHTS</button>
+    <button data-b="alarm"><b>🔔</b>ALARM</button>
+  </div>
+</div>
+<div id="flash"></div>
+<div id="menu" class="screen">
+  <h1>MIND THE DOORS</h1>
+  <p>Omar has to take Grandma's birthday cake up to the rooftop party. The stairs are locked, so it's Grandpa Gus's old lift... all 13 floors of it.</p>
+  <p>Drag to look around. Use the lift buttons to stay safe. Read Grandpa's rules first!</p>
+  <button id="startBtn">Step inside</button>
+  <button id="contBtn" class="hide">Continue</button>
+  <button id="menuRules">📋 Grandpa's rules</button>
+</div>
+<div id="rules" class="screen hide">
+  <h1>Grandpa's Rules</h1>
+  <ol>
+    <li><b>The Bellhop</b> (tall, red cap, big grin) wants a ride. Never let him in. <b>Hold CLOSE</b> until the doors shut.</li>
+    <li><b>The Static Lady</b> (TV for a head) only finds you in the light. <b>Turn the LIGHTS off</b> and wait for her to leave.</li>
+    <li><b>The Still Man</b> (pale shop dummy) can't move while you watch him. <b>Don't look away</b> until the doors close.</li>
+    <li><b>The Ceiling Crawler</b> knocks between floors. When the hatch opens, <b>look UP and ring the ALARM</b>.</li>
+    <li><b>Mr. Pim</b> the janitor is my friend. <b>Hold OPEN</b> until he's in. But the copycat's badge says <b>MIP</b>. Shut the doors on that one!</li>
+  </ol>
+  <p>Computer keys: C close, O open, L lights, Space alarm.</p>
+  <button id="backBtn">Got it</button>
+</div>
+<div id="end" class="screen hide"><h1 id="endT"></h1><p id="endP"></p><button id="endBtn"></button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const R=new THREE.WebGLRenderer({antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,1.5));document.body.prepend(R.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x050302);scene.fog=new THREE.Fog(0x050302,6,22);
+const cam=new THREE.PerspectiveCamera(72,1,.05,60);cam.position.set(0,1.6,1.3);cam.rotation.order='YXZ';
+function resize(){R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<.8?86:70;cam.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+
+/* ---------- building blocks ---------- */
+const mat=(c,o={})=>new THREE.MeshLambertMaterial(Object.assign({color:c},o));
+const glow=c=>new THREE.MeshBasicMaterial({color:c});
+function box(w,h,d,m,x,y,z,p){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);(p||scene).add(b);return b}
+function ball(r,m,x,y,z,p){const b=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),m);b.position.set(x,y,z);(p||scene).add(b);return b}
+function cyl(a,b,h,m,x,y,z,p){const c=new THREE.Mesh(new THREE.CylinderGeometry(a,b,h,12),m);c.position.set(x,y,z);(p||scene).add(c);return c}
+function label(text,w,h,fg,bg){const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,256,128);g.fillStyle=fg;g.font='bold 84px Georgia';g.textAlign='center';g.textBaseline='middle';g.fillText(text,128,68);
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));m.userData.canvas=c;return m}
+
+/* ---------- lift car ---------- */
+const wood=mat(0x6b3f22),brass=mat(0xb9975a),dark=mat(0x2a1a10),steel=mat(0x8d8f93);
+box(3.4,.1,3.6,mat(0x5a1520),0,-.05,0);
+box(1.2,.1,3.6,mat(0x5a1520),-1.1,3.05,0);box(1.2,.1,3.6,mat(0x5a1520),1.1,3.05,0);
+box(1,.1,1.3,dark,0,3.05,-1.15);box(1,.1,1.3,dark,0,3.05,1.15);
+for(const s of[-1,1]){box(.1,3,3.6,wood,s*1.75,1.5,0);box(.06,.06,3.4,brass,s*1.67,1,0);for(let z=-1.2;z<=1.3;z+=1.2)box(.04,1.5,.8,dark,s*1.69,2,z);
+  box(.7,3,.12,wood,s*1.4,1.5,-1.8)}
+box(3.4,3,.1,wood,0,1.5,1.85);box(2.2,1.6,.04,mat(0x56646a),0,1.9,1.78);box(2.3,.06,.06,brass,0,1,1.75);
+box(2.2,.45,.14,wood,0,2.78,-1.8);
+const sign=label('G',.7,.35,'#ffb22e','#120c06');sign.position.set(0,2.78,-1.72);scene.add(sign);
+function setSign(t){const c=sign.userData.canvas,g=c.getContext('2d');g.fillStyle='#120c06';g.fillRect(0,0,256,128);g.fillStyle='#ffb22e';g.fillText(t,128,68);sign.material.map.needsUpdate=true}
+const doors=[-1,1].map(s=>{const g=new THREE.Group();box(1.05,2.55,.06,steel,0,1.27,0,g);box(.04,2.55,.08,brass,-s*.5,1.27,0,g);g.position.set(s*.525,0,-1.8);scene.add(g);return g});
+box(.32,.7,.04,brass,1.4,1.35,-1.72);for(let i=0;i<8;i++)ball(.035,glow(0xffd27a),1.33+(i%2)*.14,1.6-Math.floor(i/2)*.13,-1.69);
+/* cake */
+const cake=new THREE.Group();cyl(.22,.22,.18,mat(0xffb3c7),0,.09,0,cake);cyl(.15,.15,.14,mat(0xfff1e0),0,.25,0,cake);cyl(.012,.012,.12,mat(0x66ccff),0,.38,0,cake);ball(.025,glow(0xffcc44),0,.46,0,cake);
+box(.55,.55,.55,dark,0,.27,0,cake).scale.set(1,1,1);cake.children.forEach((m,i)=>{if(i<4)m.position.y+=.55});cake.position.set(-1.25,0,1.35);scene.add(cake);
+/* hatch */
+const hatch=new THREE.Group();box(1,.06,1,brass,.5,0,0,hatch);hatch.position.set(-.5,3.02,0);scene.add(hatch);
+const crawler=new THREE.Group();ball(.42,mat(0x0d0d10),0,0,0,crawler);for(const s of[-1,1]){ball(.07,glow(0xfff23a),s*.16,-.38,.1,crawler);for(let i=0;i<3;i++){const l=box(.7,.05,.05,mat(0x15151a),s*.55,-.1,-.3+i*.3,crawler);l.rotation.z=-s*.6}}
+for(let i=0;i<6;i++)box(.05,.09,.03,glow(0xeeeeee),-.14+i*.056,-.4,.2,crawler);crawler.position.set(0,3.9,0);crawler.visible=false;scene.add(crawler);
+
+/* ---------- hallway ---------- */
+const hallMat=mat(0x3d5a4a),floorMat=mat(0x2b2018);
+box(5,.1,14,floorMat,0,-.06,-8.85);box(5,.1,14,dark,0,3.1,-8.85);
+box(.1,3.2,14,hallMat,-2.5,1.55,-8.85);box(.1,3.2,14,hallMat,2.5,1.55,-8.85);box(5,3.2,.1,hallMat,0,1.55,-15.8);
+for(const s of[-1,1])for(let z=-4;z>-15;z-=3.5){box(.08,2.2,1,wood,s*2.43,1.1,z);ball(.05,brass,s*2.35,1.05,z+.35)}
+const hallNum=label('1',1,.5,'#f3e6c8','#2a1a10');hallNum.position.set(0,2.3,-15.7);scene.add(hallNum);
+for(let z=-4;z>-15;z-=4)ball(.12,glow(0xffd9a0),0,2.95,z);
+const hallL=new THREE.PointLight(0xffc98a,.9,12);hallL.position.set(0,2.7,-5);scene.add(hallL);
+const hallL2=new THREE.PointLight(0xffc98a,.6,10);hallL2.position.set(0,2.7,-12);scene.add(hallL2);
+const carL=new THREE.PointLight(0xffe0b0,1,7);carL.position.set(0,2.7,.3);scene.add(carL);
+const amb=new THREE.AmbientLight(0xffffff,.28);scene.add(amb);
+const bulb=ball(.1,glow(0xfff0c8),0,2.95,1);
+const colors=[0x3d5a4a,0x5a3d4f,0x34486b,0x6b5a34,0x5c2f2a,0x2f5a5c];
+
+/* ---------- guests ---------- */
+function body(cloth,skin,h){const g=new THREE.Group();for(const s of[-1,1]){box(.14,h*.45,.16,mat(0x17171c),s*.14,h*.22,0,g);const a=box(.11,h*.48,.11,cloth,s*.38,h*.49,0,g);a.rotation.z=s*.09;ball(.09,skin,s*.42,h*.24,0,g)}
+  box(.55,h*.34,.3,cloth,0,h*.62,0,g);return g}
+function bellhop(){const sk=mat(0xd9d0c0),g=body(mat(0x8e1420),sk,2.6);ball(.27,sk,0,2.32,0,g);cyl(.2,.2,.18,mat(0xb01020),0,2.62,0,g);
+  for(const s of[-1,1])ball(.055,glow(0xffffff),s*.1,2.38,.23,g);box(.34,.09,.03,glow(0x200000),0,2.2,.25,g);for(let i=0;i<7;i++)box(.028,.05,.02,glow(0xfff8e0),-.135+i*.045,2.22,.27,g);
+  for(let i=0;i<3;i++)ball(.04,brass,0,1.75-i*.18,.17,g);return g}
+function tvlady(){const g=body(mat(0x26303a),mat(0x9aa3aa),2.2);box(.3,.9,.34,mat(0x26303a),0,.75,0,g);box(.72,.56,.45,mat(0x4a3628),0,1.9,0,g);
+  const c=document.createElement('canvas');c.width=c.height=64;const t=new THREE.CanvasTexture(c);const s=new THREE.Mesh(new THREE.PlaneGeometry(.56,.42),new THREE.MeshBasicMaterial({map:t}));s.position.set(0,1.9,.235);g.add(s);
+  for(const x of[-1,1]){const a=cyl(.012,.012,.4,steel,x*.14,2.35,0,g);a.rotation.z=-x*.5}
+  g.userData.tick=()=>{const x=c.getContext('2d');for(let i=0;i<64;i+=4)for(let j=0;j<64;j+=4){const v=Math.random()*255|0;x.fillStyle=`rgb(${v},${v},${v})`;x.fillRect(i,j,4,4)}x.fillStyle='#000';x.fillRect(14,20,10,10);x.fillRect(40,20,10,10);t.needsUpdate=true};return g}
+function dummy(){const sk=mat(0xe8e2d6,{emissive:0x222222}),g=body(sk,sk,2.2);ball(.24,sk,0,1.98,0,g);for(const s of[-1,1])box(.09,.025,.02,glow(0x000000),s*.09,2,.23,g);box(.02,.45,.02,glow(0x333333),0,1.45,.16,g);return g}
+function janitor(name){const sk=mat(0xd9a57a),g=body(mat(0x2f6fb0),sk,1.8);ball(.25,sk,0,1.6,0,g);cyl(.27,.27,.1,mat(0x2f6fb0),0,1.82,0,g);
+  for(const s of[-1,1])ball(.035,glow(0x111111),s*.09,1.65,.23,g);box(.18,.03,.02,glow(0x5a1f10),0,1.5,.24,g);
+  const b=label(name,.34,.17,'#111','#fff');b.position.set(0,1.2,.17);g.add(b);const m=cyl(.02,.02,1.5,wood,.52,.75,.05,g);box(.3,.14,.14,mat(0xcccccc),.52,.07,.05,g);return g}
+
+/* ---------- sound ---------- */
+let AC,hum;
+function audio(){if(AC){AC.resume();return}try{AC=new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type='sawtooth';o.frequency.value=48;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=140;g.gain.value=0;o.connect(f).connect(g).connect(AC.destination);o.start();hum=g}catch(e){AC=null}}
+function tone(f,d,type='sine',v=.15,to,delay=0){if(!AC)return;const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}
+function noise(d,v,f){if(!AC)return;const n=AC.sampleRate*d|0,b=AC.createBuffer(1,n,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);const s=AC.createBufferSource(),g=AC.createGain(),fl=AC.createBiquadFilter();fl.type='bandpass';fl.frequency.value=f;g.gain.value=v;s.buffer=b;s.connect(fl).connect(g).connect(AC.destination);s.start()}
+const ding=()=>{tone(880,.8,'sine',.2);tone(660,1,'sine',.2,null,.25)};
+const music=()=>[523,659,784,659,698,587,523].forEach((f,i)=>tone(f,.4,'triangle',.05,null,i*.42));
+const scream=()=>{noise(1.2,.8,1800);tone(900,1,'sawtooth',.3,120);tone(1330,.8,'square',.15,200)};
+
+/* ---------- controls ---------- */
+const held={close:false,open:false};let lightsOn=true,alarmHit=false,yaw=0,pitch=0,drag=null;
+function press(b,down){const el=document.querySelector(`[data-b=${b}]`);
+  if(b==='light'){if(down){lightsOn=!lightsOn;el.classList.toggle('on',!lightsOn);tone(lightsOn?600:300,.08,'square',.1)}return}
+  if(b==='alarm'){if(down){alarmHit=true;for(let i=0;i<6;i++)tone(1400,.09,'square',.12,null,i*.1)}el.classList.toggle('on',down);return}
+  held[b]=down;el.classList.toggle('on',down)}
+document.querySelectorAll('#panel button').forEach(el=>{const b=el.dataset.b;
+  el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);press(b,true)});
+  for(const ev of['pointerup','pointercancel','lostpointercapture'])el.addEventListener(ev,()=>{if(b!=='light')press(b,false)})});
+const keys={c:'close',o:'open',l:'light',' ':'alarm'};
+addEventListener('keydown',e=>{const b=keys[e.key.toLowerCase()];if(b&&playing()&&!e.repeat){e.preventDefault();press(b,true)}});
+addEventListener('keyup',e=>{const b=keys[e.key.toLowerCase()];if(b&&b!=='light')press(b,false)});
+R.domElement.addEventListener('pointerdown',e=>drag={id:e.pointerId,x:e.clientX,y:e.clientY});
+addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id||!playing())return;yaw+=(e.clientX-drag.x)*.006;pitch=Math.max(-1,Math.min(1.35,pitch+(e.clientY-drag.y)*.006));drag.x=e.clientX;drag.y=e.clientY});
+for(const ev of['pointerup','pointercancel'])addEventListener(ev,e=>{if(drag&&e.pointerId===drag.id)drag=null});
+function releaseAll(){held.close=held.open=false;document.querySelectorAll('#panel button').forEach(b=>b.classList.remove('on'))}
+addEventListener('blur',releaseAll);
+
+/* ---------- game ---------- */
+let state='menu',floor=0,hearts=3,checkpoint=1,ev=null,t=0,door=0,guest=null,paused=false,scareT=0;
+const playing=()=>(state==='ride'||state==='floor')&&!paused;
+const plan={1:'bell',2:'pim',3:'tv',4:'empty',5:'still',6:'crawl',7:'mip',8:'bell'};
+let shuffled=[];
+const say=s=>$('msg').textContent=s;
+const hud=()=>{$('hearts').textContent='❤️'.repeat(hearts);$('floor').textContent=floor||'G';setSign(String(floor||'G'))};
+function setGuest(g,z){if(guest)scene.remove(guest);guest=g;if(g){g.position.set(0,0,z);scene.add(g)}}
+function save(){try{localStorage.setItem('mtd-cp',checkpoint)}catch(e){}}
+function ride(n){floor=n;lightsOn=true;document.querySelector('[data-b=light]').classList.remove('on');state='ride';t=0;ev=null;setGuest(null);crawler.visible=false;hatch.rotation.z=0;alarmHit=false;
+  if(n===5||n===9){checkpoint=n;save()}
+  if(n===9){shuffled=['bell','tv','still','crawl',Math.random()<.5?'pim':'mip'].sort(()=>Math.random()-.5)}
+  hud();say(n===13?'Floor 13. Grandpa never stops here...':n===5||n===9?'Checkpoint!':'Going up...');music()}
+function eventFor(n){if(n===13)return{type:'bell',queue:['crawl','tv']};return{type:plan[n]||shuffled[(n-9)%shuffled.length]||'bell'}}
+function begin(type,queue){const fast=floor===13?1.35:floor>7?1.2:1;
+  ev={type,queue:queue||[],t:0,speed:fast,watched:0,shown:false};state='floor';alarmHit=false;t=0;
+  const col=colors[floor%colors.length];hallMat.color.setHex(floor===13?0x2a0606:col);
+  const c=hallNum.userData.canvas.getContext('2d');c.fillStyle='#2a1a10';c.fillRect(0,0,256,128);c.fillStyle='#f3e6c8';c.fillText(String(floor),128,68);hallNum.material.map.needsUpdate=true;
+  if(type!=='crawl')ding();
+  if(type==='bell'){setGuest(bellhop(),-13);say(floor===1?'Someone wants a ride... HOLD CLOSE!':'Heavy footsteps...')}
+  if(type==='tv'){setGuest(tvlady(),-13);say('You hear TV static...');}
+  if(type==='still'){setGuest(dummy(),-11);say('The doors are stuck. Someone is standing very, very still.')}
+  if(type==='pim'){setGuest(janitor('PIM'),-9);say('"Hold the lift, please!" (check the badge)')}
+  if(type==='mip'){setGuest(janitor('MIP'),-9);say('"Hold the lift, please!" (check the badge)')}
+  if(type==='empty'){setGuest(null);say('Nobody here. The doors will close by themselves.')}
+  if(type==='crawl'){say('The lift jolts to a stop. Knock. Knock. Knock.');crawler.visible=false}}
+function done(msg){say(msg);if(ev.queue.length){ev={type:'between',queue:ev.queue,t:0}}else ev={type:'leave',t:0}}
+function caught(who){state='scare';scareT=0;releaseAll();say('');scream();
+  if(who==='crawl'){yaw=0;pitch=0;crawler.visible=true}
+  if(!guest&&who!=='crawl')setGuest(bellhop(),-3);
+  yaw=0;pitch=0;lightsOn=true;document.querySelector('[data-b=light]').classList.remove('on')}
+function afterScare(){hearts--;$('flash').style.opacity=0;
+  if(hearts<=0){state='over';show('CAUGHT!',`The lift slides back down to floor ${checkpoint}.`,'Try again',()=>{hearts=3;play(checkpoint)})}
+  else{const n=floor;ride(n);say('Phew... hold on. Trying floor '+n+' again.')}}
+function win(){state='win';checkpoint=1;save();show('ROOFTOP!',"DING! Everyone shouts \"SURPRISE!\" Grandma loves the cake. Down in the dark, the lift goes 'ding' all by itself...",'Ride again',()=>{hearts=3;play(1)})}
+function show(h,p,b,f){$('hud').classList.add('hide');$('end').classList.remove('hide');$('endT').textContent=h;$('endP').textContent=p;$('endBtn').textContent=b;$('endBtn').onclick=()=>{$('end').classList.add('hide');audio();f()}}
+function play(n){$('menu').classList.add('hide');$('hud').classList.remove('hide');paused=false;door=0;yaw=pitch=0;lightsOn=true;document.querySelector('[data-b=light]').classList.remove('on');releaseAll();ride(n)}
+
+function walk(to,spd,dt){const z=guest.position.z,d=to-z,s=Math.min(Math.abs(d),spd*dt);guest.position.z+=Math.sign(d)*s;guest.position.y=Math.abs(Math.sin(ev.t*6))*.05;return Math.abs(d)-s<.01}
+function looking(p){const f=new THREE.Vector3();cam.getWorldDirection(f);const v=new THREE.Vector3(p.x,1.5,p.z).sub(cam.position).normalize();return f.dot(v)>.78}
+let knock=0;
+function update(dt){
+  t+=dt;
+  if(state==='ride'){door=Math.max(0,door-dt);if(hum)hum.gain.value=.09;
+    if(t>3.6){const e=eventFor(floor);begin(e.type,e.queue)}return}
+  if(hum)hum.gain.value=0;
+  const e=ev;e.t+=dt;
+  const openUp=()=>door=Math.min(1,door+dt*1.2);
+  switch(e.type){
+    case'bell':{
+      if(e.gone){door=Math.max(0,door-dt);if(e.t>1.5)done('He scratches the door... then stomps away.');break}
+      if(held.close&&e.t>.6)door=Math.max(0,door-dt*.42);else openUp();
+      if(door<=0&&e.t>.6){e.gone=true;e.t=0;noise(.5,.3,300);break}
+      knock-=dt;if(knock<0){knock=.55/e.speed;noise(.12,.5,120)}
+      if(e.t>1.4&&walk(-2,1.55*e.speed,dt))caught('bell');break}
+    case'tv':{
+      knock-=dt;if(knock<0){knock=.4;noise(.35,.06,3000)}
+      if(!e.leaving){openUp();const near=walk(-2.3,2*e.speed,dt);
+        if(lightsOn){e.lit=(e.lit||0)+(guest.position.z>-8?dt:0);if(e.lit>.5&&!e.shown){e.shown=true;say('She sees the light! LIGHTS OFF!')}if(e.lit>2.6/e.speed)caught('tv')}
+        else if(near){e.watched+=dt;say("Shhh... don't turn them on...");if(e.watched>3){e.leaving=true;say('She is turning away...')}}}
+      else{if(lightsOn&&guest.position.z>-6){caught('tv');break}
+        if(walk(-14,3,dt)||guest.position.z<-10){door=Math.max(0,door-dt*.8);if(door<=0)done('Gone. You can turn the lights back on.')}}
+      break}
+    case'still':{
+      if(!e.closing){openUp();
+        const see=lightsOn&&looking(guest.position);
+        if(e.t>1.5){if(see)e.watched+=dt;else{guest.position.z+=dt*2.1*e.speed;knock-=dt;if(knock<0){knock=.3;noise(.08,.35,900)}}}
+        if(e.t>3&&!e.shown){e.shown=true;say('CRASH! ...was that behind you? Keep watching him!');noise(.5,.7,700)}
+        if(guest.position.z>-2.2)caught('still');
+        if(e.watched>8){e.closing=true;say('The doors are unstuck!')}}
+      else{door=Math.max(0,door-dt*1.3);if(door<=0)done('He taps on the door twice. Bye.')}
+      break}
+    case'crawl':{
+      door=Math.max(0,door-dt);const openAt=3.2/e.speed;
+      if(e.t<openAt){knock-=dt;if(knock<0){knock=.6;noise(.15,.7,200)}cam.position.x=Math.sin(e.t*40)*.008;
+        if(alarmHit){alarmHit=false;say('Not yet! Wait for the hatch to open.')}}
+      else{if(!e.shown){e.shown=true;say('The hatch is open! LOOK UP and ring the ALARM!');noise(.6,.6,500);alarmHit=false}
+        crawler.visible=true;const k=e.t-openAt;hatch.rotation.z=Math.min(1.9,k*5);crawler.position.y=Math.max(2.75,3.9-k*.25*e.speed);
+        if(alarmHit){alarmHit=false;if(pitch>.5){crawler.visible=false;hatch.rotation.z=0;tone(700,.6,'sawtooth',.2,80);done('It screeches and scrambles away!');break}else say('LOOK UP first! Drag down to look up.')}
+        if(k>4.5/e.speed)caught('crawl')}
+      break}
+    case'pim':case'mip':{
+      const real=e.type==='pim';
+      if(e.shut){door=Math.max(0,door-dt*1.2);if(door<=0)done(real?'"Hey! That was me!" Poor Mr. Pim takes the stairs.':'The copycat hisses behind the door. Good eyes!');break}
+      if(e.inside){door=Math.max(0,door-dt);if(e.t>2){if(hearts<3){hearts++;hud()}done('"Thanks, kid. Have a bit of luck." ♥')}break}
+      if(held.close&&e.t>.6)door=Math.max(0,door-dt*.7);else if(held.open||e.t<2.5)openUp();else door=Math.max(0,door-dt*.3);
+      const arrived=walk(-2.2,1.3,dt);
+      if(door<=0&&e.t>.8){e.shut=true;break}
+      if(arrived){if(!real)caught('mip');else if(door>.7){e.inside=true;e.t=0;guest.position.set(1.1,0,-.6);guest.rotation.y=-.5;say('"Phew! Thank you!"')}}
+      break}
+    case'empty':{if(e.t<4&&!held.close)openUp();else{door=Math.max(0,door-dt*.9);if(door<=0&&e.t>1.5)done('Quiet floor. Lucky.')}break}
+    case'between':{door=Math.max(0,door-dt);if(e.t>2.4){const q=e.queue.slice(),n=q.shift();begin(n,q)}break}
+    case'leave':{door=Math.max(0,door-dt);if(e.t>2){if(floor>=13)win();else ride(floor+1)}break}
+  }
+}
+
+/* ---------- loop ---------- */
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(playing())update(dt);
+  if(state==='scare'){scareT+=dt;door=1;const s=Math.sin(scareT*60)*.04;
+    if(guest&&!crawler.visible){guest.position.set(s,0,Math.min(.45,-1+scareT*4));
+      const eye={bell:2.3,tv:1.9,still:1.98,pim:1.6,mip:1.6}[ev&&ev.type]||2.3;guest.position.y=1.6-eye}
+    if(crawler.visible)crawler.position.set(s,1.9,.5);
+    $('flash').style.opacity=.25+Math.random()*.3;if(scareT>1.3){crawler.position.set(0,3.9,0);afterScare()}}
+  if(state==='ride'||(state==='floor'&&ev.type!=='crawl'))cam.position.x=0;
+  const shake=state==='ride'?Math.sin(now*.03)*.006:0;
+  cam.position.y=1.6+shake;cam.rotation.set(pitch,yaw,0);
+  doors[0].position.x=-.525-door*.98;doors[1].position.x=.525+door*.98;
+  const flick=floor===13&&Math.random()<.04?.3:1;
+  carL.intensity=lightsOn?1*flick:0;amb.intensity=lightsOn?.28:.07;bulb.visible=lightsOn;
+  if(guest&&guest.userData.tick)guest.userData.tick();
+  R.render(scene,cam)}
+requestAnimationFrame(loop);
+
+function openRules(){paused=true;releaseAll();$('rules').classList.remove('hide')}
+$('rulesBtn').onclick=openRules;$('menuRules').onclick=openRules;
+$('backBtn').onclick=()=>{paused=false;$('rules').classList.add('hide')};
+$('startBtn').onclick=()=>{audio();hearts=3;play(1)};
+let saved=1;try{saved=+localStorage.getItem('mtd-cp')||1}catch(e){}
+if(saved>1){$('contBtn').classList.remove('hide');$('contBtn').textContent='Continue from floor '+saved;$('contBtn').onclick=()=>{audio();checkpoint=saved;hearts=3;if(saved>=9)shuffled=['bell','tv','still','crawl','mip'];play(saved)}}
+</script></body></html>
