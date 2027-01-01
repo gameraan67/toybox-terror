@@ -175,7 +175,7 @@ const DRIVERS=[
  {n:'Arlo',skin:'#b87646',hair:'#2a1a12',hs:'spiky',shirt:'#23b35b',col:3},
  {n:'Poppy',skin:'#e0a878',hair:'#d9572b',hs:'buns',shirt:'#8c4be0',col:4},
  {n:'Theo',skin:'#e0a878',hair:'#8a4a22',hs:'short',shirt:'#ff7a1a',col:5},
- {n:'Zara',skin:'#8d5732',hair:'#15100f',hs:'long',shirt:'#fff3d6',col:2}];
+ {n:'Zara',skin:'#8d5732',hair:'#15100f',hs:'buns',shirt:'#ff6fb5',col:2}];
 const BODIES=[{n:'Hot rod',lv:1},{n:'Wagon',lv:1},{n:'Bathtub',lv:3},{n:'Cheese wedge',lv:5}];
 const HATS=[{n:'No hat',lv:1},{n:'Cap',lv:1},{n:'Party cone',lv:2},{n:'Propeller',lv:3},{n:'Cowboy',lv:4},{n:'Chef',lv:5},{n:'Top hat',lv:6},{n:'Dino hood',lv:8}];
 const WEP=[null,
@@ -286,6 +286,7 @@ function driverGeo(D,hat,col){const b=new Mb();
  if(D.hs==='pony'){b.add(gSph,D.shirt,0,y+.18,z-.5,0,0,0,.1);b.add(gSph,h,0,y-.05,z-.68,.4,0,0,.16,.34,.16);}
  if(D.hs==='long'){b.add(gSph,h,0,y-.22,z-.24,0,0,0,.47,.5,.3);for(const s of[-1,1])b.add(gSph,h,s*.4,y-.2,z-.05,0,0,0,.13,.4,.18);}
  if(D.hs==='buns')for(const s of[-1,1])b.add(gSph,h,s*.42,y+.3,z-.1,0,0,0,.2);
+ if(D.n==='Zara'){for(let i=0;i<=8;i++){const a=i/8*Math.PI;b.add(gSph,'#ffc21a',Math.cos(a)*.5,y+.05+Math.sin(a)*.5,z-.02,0,0,0,.055);}for(const s of[-1,1])b.add(gCyl,'#ffc21a',s*.5,y-.02,z-.02,0,0,Math.PI/2,.17,.1,.17);}
  if(D.hs==='spiky'&&cap)for(let i=0;i<9;i++){const a=i/9*TAU;b.add(gCone,h,Math.sin(a)*.26,y+.45,z-.06+Math.cos(a)*.24,Math.cos(a)*.6,0,-Math.sin(a)*.6,.14,.36,.14);}
  if(D.hs==='short'&&cap)b.add(gSph,h,0,y+.3,z+.12,0,0,0,.36,.18,.28);
  const t=y+.26,c2=col;
