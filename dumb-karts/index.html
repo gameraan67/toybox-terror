@@ -286,6 +286,7 @@ function driverGeo(D,hat,col){const b=new Mb();
  if(D.hs==='pony'){b.add(gSph,D.shirt,0,y+.18,z-.5,0,0,0,.1);b.add(gSph,h,0,y-.05,z-.68,.4,0,0,.16,.34,.16);}
  if(D.hs==='long'){b.add(gSph,h,0,y-.22,z-.24,0,0,0,.47,.5,.3);for(const s of[-1,1])b.add(gSph,h,s*.4,y-.2,z-.05,0,0,0,.13,.4,.18);}
  if(D.hs==='buns')for(const s of[-1,1])b.add(gSph,h,s*.42,y+.3,z-.1,0,0,0,.2);
+ if(D.n==='Zara'){b.add(gBox,'#ffcf33',0,1.2,-.13,0,0,0,.17,.17,.03);b.add(gBox,'#ffcf33',0,1.2,-.13,0,0,Math.PI/4,.17,.17,.03);}
  if(D.n==='Zara'){for(let i=0;i<=8;i++){const a=i/8*Math.PI;b.add(gSph,'#ffc21a',Math.cos(a)*.5,y+.05+Math.sin(a)*.5,z-.02,0,0,0,.055);}for(const s of[-1,1])b.add(gCyl,'#ffc21a',s*.5,y-.02,z-.02,0,0,Math.PI/2,.17,.1,.17);}
  if(D.hs==='spiky'&&cap)for(let i=0;i<9;i++){const a=i/9*TAU;b.add(gCone,h,Math.sin(a)*.26,y+.45,z-.06+Math.cos(a)*.24,Math.cos(a)*.6,0,-Math.sin(a)*.6,.14,.36,.14);}
  if(D.hs==='short'&&cap)b.add(gSph,h,0,y+.3,z+.12,0,0,0,.36,.18,.28);
